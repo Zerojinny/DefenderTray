@@ -76,6 +76,7 @@ namespace DefenderTray
             var notifyMenu = new ToolStripMenuItem(Tr.T("알림(&A)", "Notifications(&A)"));
             notifyMenu.DropDownItems.Add(ownItem);
             notifyMenu.DropDownItems.Add(watchItem);
+            notifyMenu.DropDownItems.Add(BuildAsrNotifyItem());
             notifyMenu.DropDownItems.Add(new ToolStripSeparator());
             notifyMenu.DropDownItems.Add(new ToolStripMenuItem(Tr.T("변경에 실패하면 항상 알립니다", "Failures are always notified")) { Enabled = false });
 
@@ -109,6 +110,7 @@ namespace DefenderTray
             menu.Items.Add(onItem);
             menu.Items.Add(offItem);
             menu.Items.Add(BuildSmartScreenMenu());
+            menu.Items.Add(new ToolStripMenuItem(Tr.T("공격 표면 감소(ASR) 규칙(&A)...", "&Attack surface reduction (ASR) rules..."), null, (s, e) => ShowAsrSettings()));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(BuildExclusionMenu());
             menu.Items.Add(BuildScanMenu());
@@ -141,12 +143,19 @@ namespace DefenderTray
             timer.Tick += (s, e) => Refresh();
             timer.Start();
 
+            // 지난번 비정상 종료는 첫 확인 때 "꺼져 있던 동안의 변경"과 함께 알림
+            prevExit = ProcessGuard.CheckPrevious();
+            ProcessGuard.Start();
+            if (!ProcessGuard.Protect()) ActivityLog.Write(ActivityLog.Info, Tr.T("프로세스 종료 보호를 설정하지 못했습니다", "Could not set process termination protection"));
+
             Refresh();   // 첫 확인: 프로그램이 꺼져 있던 동안의 변경도 함께 처리
+            ApplyAsrDefaults();
         }
 
         // ===== 상태 확인 (백그라운드) =====
         // WMI·이벤트 로그·드라이브 조회는 느릴 수 있어 백그라운드에서 하고, 결과만 UI 스레드에서 반영
         bool polling, pollAgain, firstPoll = true;
+        DefenderChange prevExit;
         bool tamperOn;
         // 켜기/끄기가 끝날 때마다 올림. 그 전에 시작한 확인 결과(바뀌기 전 상태)는 상태 반영에 쓰지 않음
         int toggleVersion;
@@ -160,6 +169,7 @@ namespace DefenderTray
             int ver = toggleVersion;
             int sver = ssVersion;
             bool readSig = SigReadDue();
+            ProcessGuard.Beat(false);
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 RtpState st = RtpState.Unknown;
@@ -186,6 +196,7 @@ namespace DefenderTray
                     bool stale = ver != toggleVersion;
                     HandleSmartScreen(ss, sver != ssVersion);
                     if (readSig) HandleSig(sig, true);
+                    if (startup && prevExit != null) { if (changes == null) changes = new List<DefenderChange>(); changes.Insert(0, prevExit); prevExit = null; }
                     ApplyPoll(st, tamper, changes, drives, startup, stale);
                     if (pollAgain || stale || sver != ssVersion) { pollAgain = false; Refresh(); }
                 });
@@ -494,6 +505,7 @@ namespace DefenderTray
                 return;
             }
             if (lastBalloonTitle == SigStaleTitle) { StartSigUpdate(); return; }
+            if (IsAsrBalloon(lastBalloonTitle)) { ShowAsrSettings(); return; }
             ShowWatchDetail();
         }
 
@@ -597,6 +609,7 @@ namespace DefenderTray
 
         protected override void ExitThreadCore()
         {
+            ProcessGuard.MarkClean();
             timer.Stop();
             tray.Visible = false;
             tray.Dispose();

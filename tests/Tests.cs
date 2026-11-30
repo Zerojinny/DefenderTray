@@ -34,9 +34,60 @@ namespace DefenderTray.Tests
             SmartScreenTests();
             LanguageTests();
             SignatureUpdateTests();
+            AsrTests();
+            ProcessGuardTests();
             Console.WriteLine();
             Console.WriteLine(failed == 0 ? "ALL PASSED (" + passed + ")" : failed + " FAILED, " + passed + " passed");
             return failed == 0 ? 0 : 1;
+        }
+
+        // ----- 비정상 종료 감지 -----
+        static void ProcessGuardTests()
+        {
+            DateTime boot = new DateTime(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc);
+            DateTime beat;
+            True(ProcessGuard.Describe(null, boot, out beat) == null, "clean exit");
+            True(ProcessGuard.Describe("garbage", boot, out beat) == null, "bad state");
+            string killed = ProcessGuard.Describe("1234|" + boot.AddHours(3).Ticks, boot, out beat);
+            True(killed != null && killed.Contains("강제 종료"), "beat after boot = killed");
+            Eq(boot.AddHours(3), beat, "beat time");
+            string powerLoss = ProcessGuard.Describe("1234|" + boot.AddHours(-3).Ticks, boot, out beat);
+            True(powerLoss != null && powerLoss.Contains("PC가 꺼졌습니다"), "beat before boot = PC went down");
+        }
+
+        // ----- ASR 규칙 -----
+        static void AsrTests()
+        {
+            string id, usb = "b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4", tools = "c0033c00-d16d-4114-a5a0-dc9b3a7d2ceb";
+            int a;
+            bool pol;
+            // 2026-11-30 이 PC의 5007 실제 값
+            True(Asr.Parse(@"HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules\b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4 = 0x6", out id, out a, out pol), "asr parse");
+            Eq(usb, id, "asr parse id");
+            Eq(6, a, "asr parse action");
+            True(!pol, "asr parse not policy");
+            True(Asr.Parse(@"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Windows Defender Exploit Guard\ASR\Rules\{B2B3F03D-6A65-4F7B-A9C7-1C7EF74A9BA4} = 1", out id, out a, out pol), "asr parse policy");
+            Eq(usb, id, "asr policy id normalized");
+            Eq(1, a, "asr policy decimal");
+            True(pol, "asr policy flag");
+            True(!Asr.Parse("", out id, out a, out pol), "asr parse empty");
+            True(!Asr.Parse(@"HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\x = 0x0", out id, out a, out pol), "asr parse exclusion");
+
+            // 기본값: 권장 규칙 중 설정 안 됐고 정책으로 고정되지 않은 것만
+            var cur = new Dictionary<string, int> { { usb, Asr.Block } };
+            Eq(tools, string.Join(",", Asr.DefaultsToApply(cur, x => null).ToArray()), "defaults skip configured");
+            Eq(0, Asr.DefaultsToApply(new Dictionary<string, int>(), x => "GPO").Count, "defaults skip locked");
+            Eq(2, Asr.DefaultsToApply(new Dictionary<string, int>(), x => null).Count, "defaults both");
+
+            Eq("ASR 규칙 \"USB에서 실행되는 신뢰할 수 없는·서명 없는 프로세스 차단\": 관리 안 함 → 감사", Asr.Describe(usb, null, Asr.Audit), "asr describe");
+
+            // 되돌리기: 규칙마다 첫 외부 변경만, 그룹 정책은 제외
+            var c1 = new DefenderChange { IsAsr = true, Kind = usb, AsrBefore = 2, AsrAfter = 0 };
+            var c2 = new DefenderChange { IsAsr = true, Kind = usb, AsrBefore = 0, AsrAfter = null };
+            var c3 = new DefenderChange { IsAsr = true, Kind = tools, AsrBefore = null, AsrAfter = 1, Policy = true };
+            var plan = RevertPlan.Asr(new[] { c1, c2, c3, Ex("Paths", "a", true) });
+            Eq(1, plan.Count, "asr revert one per rule, no policy");
+            Eq((int?)2, plan[0].AsrBefore, "asr revert to first before");
         }
 
         // ----- 보호 업데이트 -----

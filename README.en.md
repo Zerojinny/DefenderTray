@@ -72,6 +72,15 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 - Settings locked by organization policy are disabled and cannot be changed.
 - If the Attachment Manager policy lists file types as low or moderate risk (`LowRiskFileTypes` / `ModRiskFileTypes`, e.g. `.exe`), Windows skips the SmartScreen check for those types even when SmartScreen is on. The settings window warns about this.
 
+### Attack surface reduction (ASR) rules
+- The tray **Attack surface reduction (ASR) rules...** window sets each of the 19 rules to Not configured / Off / Audit / Warn / Block. An **All to Audit** button is included.
+- **Recommended (USB malware)**: turns on "Remove exclusions added elsewhere" and "Suggest a scan for new drives", and adds the ASR rules "Block untrusted and unsigned processes that run from USB" and "Block use of copied or impersonated system tools" as Audit or Block. The rule list and the recommendation are the same as in PolicyDrop.
+- **Defaults**: on the first run, the two recommended rules are added as **Audit** if they are not configured yet. All other rules stay Not configured. Rules that are already configured, or set by Group Policy or MDM, are left alone.
+- Audit only logs. Check that legitimate programs are not caught, then switch to Block. "Block process creations originating from PSExec and WMI commands" and "Block executables unless they meet a prevalence…" can break remote management tools.
+- When a rule blocks or audits something (events 1121/1122), you are notified and it is logged; the same rule and file are notified at most once every 10 minutes. Turn this off in **Settings → Notifications → ASR rule block/audit notifications**.
+- Rule changes made elsewhere (event 5007) are reported as external changes. **Revert external changes → Restore ASR rules changed elsewhere** sets them back.
+- ASR rules do not run while real-time protection is off or another antivirus is active.
+
 ### Exclusions
 - Process exclusions (a fixed Explorer item plus your own) and file/folder exclusions.
 - When adding a folder, you choose the **scan scope**:
@@ -119,16 +128,19 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
   - restore exclusions removed elsewhere
   - turn real-time protection back on if it was turned off elsewhere
   - also remove exclusions added via gpedit
+  - restore ASR rules changed elsewhere
 
   Reverting stops if the same target needs reverting more than 3 times within 10 minutes. Domain Group Policy changes are never reverted.
 - **View log**: filter by internal / external / failed / info entries, and search.
+- **Abnormal exit notice**: if the app stops by any means other than its "Exit" menu or a Windows shutdown/sign-out, the next start reports "force-closed or crashed (last seen …)" and logs it. If it was last seen after the PC started, Windows was still running when it stopped; otherwise the PC itself went down abnormally (power loss, etc.).
+- **Termination protection**: the tray process ACL denies terminate, suspend and code-injection rights to everyone. Programs that open the process without the debug privilege cannot end it. Tools that enable the debug privilege as administrator, such as `taskkill /f`, PowerShell `Stop-Process` and Task Manager, can still end it; such exits are caught by the abnormal exit notice.
 
 ## Menu
 
 As shown in English (the Korean UI has the same structure):
 
 ```
-DefenderTray 1.2.1          (version; also shown when hovering over the tray icon)
+DefenderTray 1.3.0          (version; also shown when hovering over the tray icon)
 ─────────────
 ● Real-time protection: off — back on at 14:30 (25 min left)
 Tamper Protection: off
@@ -137,6 +149,7 @@ Protection updates: 1.463.411.0 (today 08:43)
 Turn &on real-time protection
 Turn &off real-time protection ▸  For 30 min / 1 h / 2 h / 4 h / Until turned on
 Smart&Screen ▸                    status (3 parts) / parts to turn off / turn off for… / turn back on / SmartScreen settings…
+&Attack surface reduction (ASR) rules...
 ─────────────
 Manage &exclusions ▸
 Scan a &connected drive ▸
@@ -175,6 +188,7 @@ E&xit
 | `src/ManagedPolicy.cs` | Detects organization policy (Group Policy / MDM) |
 | `src/LocalGpo.cs` | Reads and writes the local Group Policy files (Registry.pol, GPT.INI) |
 | `src/SmartScreen.cs`, `SmartScreenForm.cs`, `TrayContext.SmartScreen.cs` | SmartScreen state and changes, settings window, tray menu and watch |
+| `src/Asr.cs`, `AsrForm.cs`, `TrayContext.Asr.cs` | ASR rule list, read/write and defaults, settings window, block/audit notifications |
 | `src/Startup.cs` | Start-with-Windows task |
 | `src/Tr.cs` | UI language. Strings are written in code as `Tr.T("Korean", "English")` |
 | `src/*Form.cs`, `Dialogs.cs` | Exclusion list, scheduled scans, quarantine and log windows, plus dialogs |

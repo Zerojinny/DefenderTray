@@ -83,10 +83,15 @@ namespace DefenderTray
         public bool Policy;          // 그룹 정책 경로의 변경
         public bool PolicyKey;       // 정책 레지스트리 키에서 찾은 제외로, 이 프로그램이 지울 수 있음 (도메인 PC 아님. PolicyExclusionWatch)
         public bool Mine;          // 이 프로그램의 다른 프로세스(오른쪽 클릭 메뉴)가 한 변경
+        public bool IsAsr;           // ASR 규칙 설정 변경 (Kind = 규칙 GUID)
+        public int? AsrBefore, AsrAfter;   // null = 관리 안 함
+        public bool AsrHit, AsrBlocked;    // ASR 규칙이 막음(1121) / 감사로 기록함(1122). Value = 대상 파일, Process = 실행한 프로세스
+        public string Process;
     }
 
     // Defender 이벤트 로그(Operational)를 읽어 이 프로그램 밖에서 일어난 설정 변경을 찾음.
     //   5000 = 실시간 보호 켜짐, 5001 = 꺼짐, 5007 = 설정 변경(이전 값 / 새 값이 레지스트리 경로로 기록됨)
+    //   1121 = ASR 규칙이 막음, 1122 = ASR 감사
     static class DefenderWatch
     {
         const string LogName = "Microsoft-Windows-Windows Defender/Operational";
@@ -125,7 +130,7 @@ namespace DefenderTray
                 }
                 if (last == newest) { Available = true; return result; }
 
-                string xpath = "*[System[(EventID=5000 or EventID=5001 or EventID=5007) and EventRecordID>" + last + "]]";
+                string xpath = "*[System[(EventID=5000 or EventID=5001 or EventID=5007 or EventID=1121 or EventID=1122) and EventRecordID>" + last + "]]";
                 long max = last;
                 using (var reader = new EventLogReader(new EventLogQuery(LogName, PathType.LogName, xpath)))
                 {
@@ -166,9 +171,23 @@ namespace DefenderTray
                 return new DefenderChange { Time = local, IsRtpOn = on, IsRtpOff = !on, Text = on ? Tr.T("실시간 보호 켜짐", "Real-time protection on") : Tr.T("실시간 보호 꺼짐", "Real-time protection off") };
             }
 
+            if (r.Id == 1121 || r.Id == 1122)
+            {
+                Dictionary<string, string> d = Data(r);
+                string id = Get(d, "ID").Trim('{', '}').ToLowerInvariant();
+                bool blocked = r.Id == 1121;
+                return new DefenderChange
+                {
+                    Time = local, AsrHit = true, AsrBlocked = blocked, Kind = id, Value = Get(d, "Path"), Process = Get(d, "Process Name"),
+                    Text = Tr.F(blocked ? "ASR \"{0}\" 규칙이 막음: " : "ASR \"{0}\" 감사(차단 모드였다면 막았음): ", blocked ? "ASR \"{0}\" blocked: " : "ASR \"{0}\" audit (would have been blocked): ", Asr.Name(id)) + Get(d, "Path")
+                };
+            }
+
             if (r.Id == 5007 && r.Properties.Count >= 4)
             {
                 string oldV = Prop(r, 2), newV = Prop(r, 3);
+                DefenderChange asr = InterpretAsr(oldV, newV, local, utc);
+                if (asr != null) return asr.Kind == null ? null : asr;
                 string kind = null, value = null;
                 bool policy = false, added;
                 if (oldV.Length == 0 && Parse(newV, out kind, out value, out policy)) added = true;
@@ -193,6 +212,50 @@ namespace DefenderTray
                 };
             }
             return null;
+        }
+
+        // ASR 규칙 변경이 아니면 null, 이 프로그램이 한 변경이면 Kind = null
+        static DefenderChange InterpretAsr(string oldV, string newV, DateTime local, DateTime utc)
+        {
+            string id1, id2;
+            int a1, a2;
+            bool p1, p2;
+            bool hasOld = Asr.Parse(oldV, out id1, out a1, out p1);
+            bool hasNew = Asr.Parse(newV, out id2, out a2, out p2);
+            if (!hasOld && !hasNew) return null;
+            string id = hasNew ? id2 : id1;
+            int? before = hasOld ? a1 : (int?)null, after = hasNew ? a2 : (int?)null;
+            bool policy = hasNew ? p2 : p1;
+            int pid;
+            if (!policy && SelfChanges.IsMine(utc, "asr", id, after.HasValue ? after.Value.ToString() : "", out pid)) return new DefenderChange();
+            return new DefenderChange
+            {
+                Time = local, IsAsr = true, Kind = id, AsrBefore = before, AsrAfter = after, Policy = policy,
+                Text = Asr.Describe(id, before, after) + (policy ? Tr.T(" (그룹 정책)", " (Group Policy)") : "")
+            };
+        }
+
+        static Dictionary<string, string> Data(EventRecord r)
+        {
+            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var doc = new System.Xml.XmlDocument();
+                doc.LoadXml(r.ToXml());
+                foreach (System.Xml.XmlNode n in doc.GetElementsByTagName("Data"))
+                {
+                    System.Xml.XmlAttribute a = n.Attributes == null ? null : n.Attributes["Name"];
+                    if (a != null) d[a.Value] = n.InnerText.Trim();
+                }
+            }
+            catch { }
+            return d;
+        }
+
+        static string Get(Dictionary<string, string> d, string k)
+        {
+            string v;
+            return d.TryGetValue(k, out v) ? v : "";
         }
 
         // 알림에 쓰는 한 줄 — 이 프로그램의 변경과 외부 변경 모두 같은 형식

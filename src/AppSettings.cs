@@ -38,6 +38,11 @@ namespace DefenderTray
             try { using (var k = Registry.CurrentUser.CreateSubKey(KeyPath)) k.SetValue(name, value); } catch { }
         }
 
+        public static void Remove(string name)
+        {
+            try { using (var k = Registry.CurrentUser.OpenSubKey(KeyPath, true)) if (k != null) k.DeleteValue(name, false); } catch { }
+        }
+
         public static string[] GetLines(string name)
         {
             try

@@ -32,6 +32,16 @@ namespace DefenderTray
             return result;
         }
 
+        // ASR 규칙: 규칙마다 첫 외부 변경의 이전 값으로 되돌림. 그룹 정책 변경은 되돌리지 않음
+        public static List<DefenderChange> Asr(IEnumerable<DefenderChange> external)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var result = new List<DefenderChange>();
+            foreach (DefenderChange c in external)
+                if (c.IsAsr && !c.Policy && c.Kind != null && seen.Add(c.Kind)) result.Add(c);
+            return result;
+        }
+
         // 실시간 보호에 대한 마지막 외부 변경이 "꺼짐"인지
         public static bool LastRtpWasOff(IEnumerable<DefenderChange> external)
         {

@@ -85,6 +85,8 @@ namespace DefenderTray
         void HandleChanges(List<DefenderChange> changes, bool startup)
         {
             if (changes == null || changes.Count == 0) return;
+            var hits = changes.FindAll(c => c.AsrHit);
+            if (hits.Count > 0) { HandleAsrHits(hits, startup); changes = changes.FindAll(c => !c.AsrHit); if (changes.Count == 0) return; }
 
             var external = new List<DefenderChange>();
             var mineLines = new List<string>();
@@ -150,7 +152,8 @@ namespace DefenderTray
         bool revertRemove = AppSettings.Get("RevertRemove") == "1";
         bool revertRtp = AppSettings.Get("RevertRtpOff") == "1";
         bool revertGpo = AppSettings.Get("RevertGpoAdd") == "1";
-        ToolStripMenuItem revertAddItem, revertRemoveItem, revertRtpItem, revertGpoItem;
+        bool revertAsr = AppSettings.Get("RevertAsr") == "1";
+        ToolStripMenuItem revertAddItem, revertRemoveItem, revertRtpItem, revertGpoItem, revertAsrItem;
 
         // 같은 대상을 10분 안에 3번 넘게 되돌려야 하면 그룹 정책 등과 다투는 것이므로 멈춤
         readonly Dictionary<string, List<DateTime>> revertHistory = new Dictionary<string, List<DateTime>>(StringComparer.OrdinalIgnoreCase);
@@ -170,7 +173,7 @@ namespace DefenderTray
         List<string> RevertExternal(List<DefenderChange> external)
         {
             var result = new List<string>();
-            if (external.Count == 0 || !(revertAdd || revertRemove || revertRtp || revertGpo)) return result;
+            if (external.Count == 0 || !(revertAdd || revertRemove || revertRtp || revertGpo || revertAsr)) return result;
 
             foreach (DefenderChange c in RevertPlan.Exclusions(external, revertAdd, revertRemove, revertGpo))
             {
@@ -194,6 +197,30 @@ namespace DefenderTray
                     result.Add(c.Text + Tr.T(" → 되돌리기 실패: ", " → revert failed: ") + Defender.ExplainError(ex).Replace("\r\n", " "));
                 }
             }
+
+            if (revertAsr)
+                foreach (DefenderChange c in RevertPlan.Asr(external))
+                {
+                    string label = c.Text + Tr.T(" → 원래대로 (", " → restored (") + Asr.ModeName(c.AsrBefore) + ")";
+                    if (!AllowRevert("ASR|" + c.Kind))
+                    {
+                        result.Add(c.Text + Tr.T(" → 계속 다시 바뀌어 되돌리기를 멈춤", " → keeps changing back, stopped reverting"));
+                        ActivityLog.Write(ActivityLog.Failed, Tr.T("외부 변경 되돌리기 중단 (10분 안에 3번 넘게 반복): ", "Stopped reverting external change (more than 3 times in 10 minutes): ") + c.Text);
+                        continue;
+                    }
+                    try
+                    {
+                        int cur;
+                        bool has = Asr.Get().TryGetValue(c.Kind, out cur);
+                        Asr.Set(c.Kind, c.AsrBefore, has ? cur : (int?)null);
+                        result.Add(label);
+                        ActivityLog.Write(ActivityLog.Info, Tr.T("↩ 외부 변경 되돌림: ", "↩ External change reverted: ") + label);
+                    }
+                    catch (Exception ex)
+                    {
+                        result.Add(c.Text + Tr.T(" → 되돌리기 실패: ", " → revert failed: ") + ex.Message.Replace("\r\n", " "));
+                    }
+                }
 
             // 실시간 보호: 마지막 외부 변경이 "꺼짐"이고 지금도 꺼져 있으면 다시 켬
             if (revertRtp)
@@ -254,6 +281,12 @@ namespace DefenderTray
             m.DropDownItems.Add(revertRemoveItem);
             m.DropDownItems.Add(revertRtpItem);
             m.DropDownItems.Add(revertGpoItem);
+            revertAsrItem = new ToolStripMenuItem(Tr.T("외부에서 바꾼 ASR 규칙 되돌리기(&S)", "Restore ASR rules changed elsewhere(&S)"), null, (s, e) => ToggleRevert("RevertAsr"))
+            {
+                Checked = revertAsr,
+                ToolTipText = Tr.T("다른 곳에서 공격 표면 감소(ASR) 규칙을 바꾸거나 지우면 원래 동작으로 되돌립니다. 그룹 정책으로 바뀐 규칙은 되돌리지 않습니다.", "When an attack surface reduction (ASR) rule is changed or removed elsewhere, it is set back. Rules changed by Group Policy are not reverted.")
+            };
+            m.DropDownItems.Add(revertAsrItem);
             m.DropDownItems.Add(new ToolStripSeparator());
             m.DropDownItems.Add(new ToolStripMenuItem(Tr.T("이 프로그램이 실행 중일 때만 동작합니다", "Works only while this program is running")) { Enabled = false });
             m.DropDownItems.Add(new ToolStripMenuItem(Tr.T("도메인 그룹 정책으로 바뀐 제외는 되돌리지 않습니다", "Exclusions changed by domain Group Policy are not reverted")) { Enabled = false });
@@ -266,6 +299,7 @@ namespace DefenderTray
             string what;
             if (key == "RevertAdd") { on = revertAdd = !revertAdd; revertAddItem.Checked = on; what = Tr.T("외부에서 추가한 제외 삭제", "Remove exclusions added elsewhere"); }
             else if (key == "RevertRemove") { on = revertRemove = !revertRemove; revertRemoveItem.Checked = on; what = Tr.T("외부에서 삭제한 제외 복구", "Restore exclusions removed elsewhere"); }
+            else if (key == "RevertAsr") { on = revertAsr = !revertAsr; revertAsrItem.Checked = on; what = Tr.T("외부에서 바꾼 ASR 규칙 되돌리기", "Restore ASR rules changed elsewhere"); }
             else if (key == "RevertGpoAdd") { on = revertGpo = !revertGpo; revertGpoItem.Checked = on; what = Tr.T("gpedit로 추가한 제외도 삭제", "Also remove exclusions added via gpedit"); }
             else { on = revertRtp = !revertRtp; revertRtpItem.Checked = on; what = Tr.T("외부에서 끈 실시간 보호 다시 켜기", "Turn real-time protection back on if turned off elsewhere"); }
             AppSettings.Set(key, on ? "1" : "0");
