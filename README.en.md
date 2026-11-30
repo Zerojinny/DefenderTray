@@ -37,6 +37,8 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 2. Push a tag with the same number: `git tag v1.0.1` → `git push origin v1.0.1`.
 3. GitHub Actions (`.github/workflows/release.yml`) builds, tests and publishes the installer, the portable zip and the checksums to Releases.
    Running the workflow manually from the Actions tab builds the files without creating a release.
+4. Once the release is up, sign it on the developer PC: `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1 -Tag v1.0.1`
+   Apps only pick up the update after `SHA256SUMS.txt.sig` is uploaded. The private key lives in `%APPDATA%\DefenderTray-release\signing-key.xml` and is never committed. If it is lost, existing users stop receiving automatic updates, so keep an offline backup.
 
 ## Build and test
 
@@ -109,6 +111,13 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
   The update source follows Defender's settings and policies.
 - **Out-of-date update warning** (in Settings): once a day, notifies you when updates are older than 1 day, 3 days (default) or 7 days. Click the notification to update right away. Can be turned off.
 
+### Automatic app updates
+- Checks GitHub Releases for a new version once a day, at a randomized time. It does not use the GitHub API, so many PCs behind one public IP do not hit its rate limit.
+- A new version is announced with a notification and a **⬆ Install new version …** item at the top of the menu. Clicking it downloads, verifies, installs silently and restarts the app. The portable edition opens the download page instead.
+- Verification: `SHA256SUMS.txt.sig`, signed with the developer's private key, is checked against the public key built into the app, and the installer is checked against those checksums. A tampered GitHub account or release cannot install anything without the signature. Releases that are not signed yet are ignored.
+- The installer is downloaded to `update` inside the install folder (administrators only) and kept open read-only from verification until it runs.
+- Turn it off with **Settings → Check for app updates automatically** (on by default), or check right away with **Check for app updates now**. Turning it off is recommended where the app is deployed centrally, such as schools.
+
 ### Quarantine
 - Shows quarantined items only: threat name, original location, quarantine time, scheduled automatic deletion, severity.
 - **Restore**, three ways:
@@ -140,7 +149,7 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 As shown in English (the Korean UI has the same structure):
 
 ```
-DefenderTray 1.3.0          (version; also shown when hovering over the tray icon)
+DefenderTray 1.3.1          (version; also shown when hovering over the tray icon)
 ─────────────
 ● Real-time protection: off — back on at 14:30 (25 min left)
 Tamper Protection: off
@@ -159,6 +168,7 @@ View &log...
 ─────────────
 Se&ttings ▸  Scheduled scan settings... / Notifications ▸ / Revert external changes ▸ /
              Suggest a scan for new drives / Out-of-date update warning ▸ /
+             Check for app updates automatically / Check for app updates now /
              Language / 언어 ▸ / Start with Windows
 Open Windows &Security
 &Refresh
@@ -182,6 +192,7 @@ E&xit
 | `src/Program.cs` | Entry point, command line (`--exclude-path`, `--register-startup`, `--uninstall-cleanup`, …), single instance |
 | `src/TrayContext*.cs` | Tray menu: background status polling, on/off, timed off, new drives / external-change watch / exclusion menu / scans / SmartScreen / protection updates |
 | `src/SignatureUpdate.cs` | Protection update (security intelligence) status, running updates, out-of-date check |
+| `src/Updater.cs`, `TrayContext.AppUpdate.cs`, `tools/sign-release.ps1` | Automatic app updates (check, signature verification, install) and release signing |
 | `src/Defender.cs` | State, settings, exclusions and scans via WMI (`root\Microsoft\Windows\Defender`) |
 | `src/DefenderWatch.cs` | Event log parsing; record of changes made by this app (`SelfChanges`) |
 | `src/RevertPlan.cs`, `TimedOff.cs`, `DriveWatch.cs`, `ExclusionScope.cs`, `ScanSchedule.cs` | Pure, testable logic |

@@ -36,6 +36,8 @@ Microsoft Defender 실시간 보호를 트레이 아이콘에서 켜고 끄고, 
 2. 같은 번호로 태그를 붙여 푸시합니다: `git tag v1.0.1` → `git push origin v1.0.1`
 3. GitHub Actions(`.github/workflows/release.yml`)가 빌드·시험 후 설치판·포터블판·체크섬을 Releases에 올립니다.
    Actions 탭에서 수동 실행하면 릴리스 없이 결과물만 만들어 시험할 수 있습니다.
+4. 릴리스가 올라오면 이 PC에서 서명합니다: `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1 -Tag v1.0.1`
+   `SHA256SUMS.txt.sig`가 올라가야 사용자 앱이 자동 업데이트를 받습니다. 개인 키는 `%APPDATA%\DefenderTray-release\signing-key.xml`에 있고 저장소에 넣지 않습니다. 잃어버리면 기존 사용자는 자동 업데이트를 받지 못하므로 오프라인으로 백업해 두세요.
 
 ## 빌드와 시험
 
@@ -109,6 +111,13 @@ Microsoft Defender 실시간 보호를 트레이 아이콘에서 켜고 끄고, 
   업데이트 원본은 Defender 설정(정책)의 순서를 따릅니다.
 - **오래된 보호 업데이트 경고** (설정): 마지막 업데이트 뒤 1일 / 3일(기본) / 7일이 지나면 하루에 한 번 알림을 띄우고, 알림을 누르면 바로 업데이트합니다. 끌 수 있습니다.
 
+### 앱 자동 업데이트
+- 하루 한 번 GitHub Releases에서 새 버전을 확인합니다. 확인 시각은 무작위로 흩어지고, GitHub API를 쓰지 않아 여러 PC가 같은 공인 IP를 써도 호출 제한에 걸리지 않습니다.
+- 새 버전이 있으면 알림과 메뉴 맨 위 **⬆ 새 버전 … 설치**로 알립니다. 누르면 내려받아 검증한 뒤 조용히 설치하고 다시 실행합니다. 포터블판은 내려받기 페이지를 엽니다.
+- 검증: 개발자의 개인 키로 서명한 `SHA256SUMS.txt.sig`를 앱에 든 공개 키로 확인하고, 그 체크섬으로 설치판을 확인합니다. GitHub 계정이나 릴리스가 변조되어도 서명이 없으면 설치하지 않습니다. 서명이 아직 없는 릴리스는 없는 것으로 봅니다.
+- 설치판은 설치 폴더 안 `update`(관리자만 쓸 수 있음)에 받고, 확인한 뒤 실행할 때까지 바꿀 수 없게 열어 둡니다.
+- **설정 → 업데이트 자동 확인**으로 끌 수 있습니다 (기본 켜짐). **지금 업데이트 확인**으로 바로 확인할 수 있습니다. 학교처럼 중앙에서 배포하는 곳은 끄는 것을 권합니다.
+
 ### 격리 항목
 - 격리된 항목만 보여 줍니다 (위협 이름, 원래 위치, 격리 시각, 자동 삭제 예정일, 심각도).
 - **복원**: 이 파일만 제외 후 복원(권장) / 위협 허용 후 복원 / 다른 폴더로 사본 복원(격리 유지).
@@ -129,7 +138,7 @@ Microsoft Defender 실시간 보호를 트레이 아이콘에서 켜고 끄고, 
 ## 메뉴 구성
 
 ```
-DefenderTray 1.3.0          (버전, 트레이 아이콘에 마우스를 올려도 보임)
+DefenderTray 1.3.1          (버전, 트레이 아이콘에 마우스를 올려도 보임)
 ─────────────
 ● 실시간 보호: 꺼짐 — 14:30에 다시 켜짐 (25분 남음)
 변조 방지: 꺼짐
@@ -148,6 +157,7 @@ SmartScreen(M) ▸       상태 3줄 / 끌 항목 / 30분 ~ 직접 켤 때까지
 ─────────────
 설정(T) ▸  예약 검사 설정(K)... / 알림(A) ▸ / 외부 변경 되돌리기(G) ▸ /
            새 드라이브 연결 시 검사 제안(D) / 오래된 보호 업데이트 경고(W) ▸ /
+           업데이트 자동 확인(V) / 지금 업데이트 확인(N) /
            Language / 언어(L) ▸ / Windows 시작 시 실행(U)
 Windows 보안 열기(S)
 새로 고침(R)
@@ -171,6 +181,7 @@ Windows 보안 열기(S)
 | `src/Program.cs` | 진입점, 명령줄(`--exclude-path`, `--register-startup`, `--uninstall-cleanup` 등), 단일 실행 |
 | `src/TrayContext*.cs` | 트레이 메뉴. 상태 확인(백그라운드)·켜기/끄기·시간 지정 끄기·새 드라이브 / 외부 변경 감시 / 제외 메뉴 / 검사 / 보호 업데이트 |
 | `src/SignatureUpdate.cs` | 보호 업데이트(보안 인텔리전스) 버전 조회·업데이트 실행·오래됨 판단 |
+| `src/Updater.cs`, `TrayContext.AppUpdate.cs`, `tools/sign-release.ps1` | 앱 자동 업데이트(확인·서명 검증·설치), 릴리스 서명 |
 | `src/Defender.cs` | WMI(`root\Microsoft\Windows\Defender`)로 상태·설정·제외·검사 |
 | `src/DefenderWatch.cs` | 이벤트 로그 해석, 이 프로그램이 한 변경 기록(`SelfChanges`) |
 | `src/RevertPlan.cs`, `TimedOff.cs`, `DriveWatch.cs`, `ExclusionScope.cs`, `ScanSchedule.cs` | 시험 가능한 순수 로직 |

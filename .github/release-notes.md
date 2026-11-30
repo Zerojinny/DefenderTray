@@ -2,16 +2,22 @@
 
 **DefenderTray** — Microsoft Defender용 트레이 도구입니다. **Microsoft와 관련 없는 개인 프로젝트입니다.**
 
-## 이번 버전 (1.3.0)
+## 이번 버전 (1.3.1)
 
-- **공격 표면 감소(ASR) 규칙**을 관리합니다.
+- **앱 자동 업데이트**를 추가했습니다.
+  - 하루 한 번 GitHub Releases에서 새 버전을 확인하고 알립니다. 알림이나 메뉴 맨 위 **⬆ 새 버전 … 설치**를 누르면 내려받아 조용히 설치하고 다시 실행합니다. 포터블판은 내려받기 페이지를 엽니다.
+  - 개발자의 개인 키로 서명한 `SHA256SUMS.txt.sig`가 앱에 든 공개 키로 확인되고 설치판 해시가 맞을 때만 설치합니다. GitHub 계정이나 릴리스가 변조되어도 가짜 업데이트는 설치되지 않습니다.
+  - GitHub API를 쓰지 않고 확인 시각을 흩어서, 여러 PC가 같은 공인 IP를 써도 호출 제한에 걸리지 않습니다.
+  - **설정 → 업데이트 자동 확인**으로 끌 수 있습니다 (기본 켜짐). 학교처럼 중앙에서 배포하는 곳은 끄는 것을 권합니다.
+  - 1.3.0 이하에는 이 기능이 없으므로 이번 버전은 직접 설치해야 합니다.
+- (1.3.0) **공격 표면 감소(ASR) 규칙**을 관리합니다.
   - 트레이 메뉴 **공격 표면 감소(ASR) 규칙...** 창에서 규칙 19개마다 관리 안 함 / 끔 / 감사 / 경고 / 차단을 고릅니다. "모두 감사로" 버튼이 있고, 그룹 정책·MDM이 정한 규칙은 바꾸지 않습니다.
   - **권장 설정 (USB 바이러스 대비)**: "USB에서 실행되는 신뢰할 수 없는·서명 없는 프로세스 차단", "복사되거나 위장한 시스템 도구 사용 차단" 규칙과 "외부에서 추가한 제외 삭제", "새 드라이브 연결 시 검사 제안"을 한 번에 켭니다.
   - **처음 실행할 때 권장 규칙 2개를 감사 모드로 넣습니다** (이미 설정된 규칙은 그대로). 감사는 기록만 하므로, 정상 프로그램이 걸리지 않는지 확인한 뒤 차단으로 바꾸세요.
   - 규칙이 막거나 감사로 기록하면 알립니다 (설정 → 알림에서 끌 수 있음).
   - 다른 곳에서 규칙을 바꾸면 외부 변경으로 알리고, **외부 변경 되돌리기 → 외부에서 바꾼 ASR 규칙 되돌리기** (기본 꺼짐)로 되돌립니다.
-- **비정상 종료 알림**: 메뉴의 "종료"나 Windows 종료가 아닌 방법으로 꺼지면 다음 실행 때 알리고 기록에 남깁니다.
-- **종료 보호**: 프로세스 권한에서 종료·코드 주입 권한을 뺍니다. 단, `taskkill /f`, `Stop-Process`, 작업 관리자처럼 관리자 권한에서 디버그 권한을 쓰는 도구는 막지 못합니다. 이런 종료는 비정상 종료 알림으로 드러납니다.
+- (1.3.0) **비정상 종료 알림**: 메뉴의 "종료"나 Windows 종료가 아닌 방법으로 꺼지면 다음 실행 때 알리고 기록에 남깁니다.
+- (1.3.0) **종료 보호**: 프로세스 권한에서 종료·코드 주입 권한을 뺍니다. 단, `taskkill /f`, `Stop-Process`, 작업 관리자처럼 관리자 권한에서 디버그 권한을 쓰는 도구는 막지 못합니다. 이런 종료는 비정상 종료 알림으로 드러납니다.
 - (1.2.1) 일부 설치 프로그램이 제외를 **정책 레지스트리**(`HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions`)에 직접 써 넣는 경우를 감지합니다. 이때는 Defender 이벤트 로그에 기록이 남지 않아 지금까지 알 수 없었습니다.
   - gpedit·도메인 정책이 아닌 이런 항목은 "외부에서 추가한 제외 삭제"로 지웁니다. gpedit·도메인 정책 항목은 지금처럼 되돌리지 않습니다.
   - 업데이트 후 처음 실행하면 이미 들어 있던 항목도 한 번 알립니다 (도메인 PC 제외).
@@ -23,7 +29,7 @@
   - **설정 → 오래된 보호 업데이트 경고**: 마지막 업데이트 뒤 1일 / 3일(기본) / 7일이 지나면 하루에 한 번 알리고, 알림을 누르면 바로 업데이트합니다. 끌 수 있습니다.
 - (1.1.2) 트레이 메뉴 **설정**에서 "프로그램 제거" 항목을 뺐습니다. 제거는 **설정 → 앱** 또는 시작 메뉴의 "DefenderTray 제거"로 합니다.
 - (1.1.1) **이름을 DefenderTray로 정리했습니다.** "Microsoft Defender용 트레이 도구"는 설명으로만 씁니다. Microsoft 상표가 앞에 오면 공식 제품처럼 보일 수 있어서입니다. 실행 파일 이름, 설정·기록 위치는 그대로입니다.
-- 주요 기능: 실시간 보호 켜기/끄기(시간 지정 끄기 포함), 검사 제외 관리(실시간만 제외 포함), SmartScreen 켜기/끄기, ASR 규칙, 보호 업데이트 확인, 예약 검사 설정, 격리 항목 복원, 외부 변경 감시·알림·되돌리기, 새 드라이브 검사 제안, 한국어/영어 화면.
+- 주요 기능: 실시간 보호 켜기/끄기(시간 지정 끄기 포함), 검사 제외 관리(실시간만 제외 포함), SmartScreen 켜기/끄기, ASR 규칙, 보호 업데이트 확인, 앱 자동 업데이트, 예약 검사 설정, 격리 항목 복원, 외부 변경 감시·알림·되돌리기, 새 드라이브 검사 제안, 한국어/영어 화면.
 
 ## 받을 파일
 
@@ -47,16 +53,22 @@
 
 **DefenderTray** — tray tool for Microsoft Defender. **This is a personal project and is not affiliated with Microsoft.**
 
-## What's new in 1.3.0
+## What's new in 1.3.1
 
-- **Attack surface reduction (ASR) rules** can be managed.
+- **Automatic app updates**.
+  - Checks GitHub Releases for a new version once a day and notifies you. Click the notification or **⬆ Install new version …** at the top of the menu to download, install silently and restart the app. The portable edition opens the download page.
+  - Installs only when `SHA256SUMS.txt.sig`, signed with the developer's private key, verifies against the public key built into the app and the installer hash matches. A tampered GitHub account or release cannot push a fake update.
+  - It does not use the GitHub API and spreads out check times, so many PCs behind one public IP do not hit rate limits.
+  - Turn it off with **Settings → Check for app updates automatically** (on by default). Turning it off is recommended where the app is deployed centrally, such as schools.
+  - 1.3.0 and earlier do not have this feature, so install this version manually.
+- (1.3.0) **Attack surface reduction (ASR) rules** can be managed.
   - The tray **Attack surface reduction (ASR) rules...** window sets each of the 19 rules to Not configured / Off / Audit / Warn / Block. It has an "All to Audit" button and leaves rules set by Group Policy or MDM alone.
   - **Recommended (USB malware)**: turns on the rules "Block untrusted and unsigned processes that run from USB" and "Block use of copied or impersonated system tools", plus "Remove exclusions added elsewhere" and "Suggest a scan for new drives", in one step.
   - **On the first run, the two recommended rules are added in Audit mode** (rules already configured are kept). Audit only logs; check that legitimate programs are not caught, then switch to Block.
   - You are notified when a rule blocks or audits something (can be turned off under Settings → Notifications).
   - Rule changes made elsewhere are reported as external changes and can be set back with **Revert external changes → Restore ASR rules changed elsewhere** (off by default).
-- **Abnormal exit notice**: if the app stops by any means other than its "Exit" menu or a Windows shutdown, the next start reports it and logs it.
-- **Termination protection**: removes terminate and code-injection rights from the process ACL. Tools that use the debug privilege as administrator, such as `taskkill /f`, `Stop-Process` and Task Manager, can still end it; such exits show up in the abnormal exit notice.
+- (1.3.0) **Abnormal exit notice**: if the app stops by any means other than its "Exit" menu or a Windows shutdown, the next start reports it and logs it.
+- (1.3.0) **Termination protection**: removes terminate and code-injection rights from the process ACL. Tools that use the debug privilege as administrator, such as `taskkill /f`, `Stop-Process` and Task Manager, can still end it; such exits show up in the abnormal exit notice.
 - (1.2.1) Detects exclusions that some installers write straight into the **policy registry** (`HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions`). Defender logs no event for these, so they went unnoticed before.
   - Such entries, when not from gpedit or a domain policy, are removed by "Remove exclusions added elsewhere". gpedit and domain policy entries are still never reverted.
   - On the first run after updating, entries already there are reported once (except on domain PCs).
@@ -68,7 +80,7 @@
   - **Settings → Out-of-date update warning**: once a day, notifies you when updates are older than 1 day, 3 days (default) or 7 days; click the notification to update right away. Can be turned off.
 - (1.1.2) Removed "Uninstall" from the tray **Settings** menu. Uninstall from **Settings → Apps** or the "Uninstall DefenderTray" Start menu shortcut.
 - (1.1.1) **The name is now simply DefenderTray.** "Tray tool for Microsoft Defender" is used only as a description, because putting the Microsoft trademark first could make it look like an official product. The executable name and the settings/log locations are unchanged.
-- Main features: real-time protection on/off (including timed off), exclusions (including real-time-only scope), SmartScreen on/off, ASR rules, protection update check, scheduled scan settings, quarantine restore, external-change watch/notifications/revert, new-drive scan suggestion, English/Korean UI.
+- Main features: real-time protection on/off (including timed off), exclusions (including real-time-only scope), SmartScreen on/off, ASR rules, protection update check, automatic app updates, scheduled scan settings, quarantine restore, external-change watch/notifications/revert, new-drive scan suggestion, English/Korean UI.
 
 ## Downloads
 

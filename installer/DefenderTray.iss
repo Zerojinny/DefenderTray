@@ -110,12 +110,23 @@ Filename: "{app}\{#AppExe}"; Parameters: "--unregister-shell"; Tasks: not shellm
 ; 설치 후 실행은 원래 사용자 권한으로 돈다. 이 앱은 관리자 권한(requireAdministrator)이 필요하므로
 ; CreateProcess로는 오류 740이 남 → shellexec로 실행해 탐색기 더블클릭처럼 권한 상승을 거치게 함
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec
+; 앱의 자동 업데이트는 /VERYSILENT /RELAUNCH=1 로 실행 → 조용한 설치 뒤에도 앱을 다시 실행
+Filename: "{app}\{#AppExe}"; Flags: nowait shellexec; Check: Relaunch
 
 [UninstallRun]
 ; 시간 지정으로 꺼 둔 보호를 다시 켜고, 시작 프로그램·오른쪽 클릭 메뉴를 지움
 Filename: "{app}\{#AppExe}"; Parameters: "--uninstall-cleanup"; Flags: runhidden waituntilterminated; RunOnceId: "DefenderTrayCleanup"
 
+[UninstallDelete]
+; 자동 업데이트가 받아 둔 설치판
+Type: filesandordirs; Name: "{app}\update"
+
 [Code]
+function Relaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
 // 제거가 끝나면 설정(레지스트리)과 활동 기록을 지울지 묻는다. 조용한 제거에서는 남겨 둠.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin

@@ -60,6 +60,7 @@ namespace DefenderTray
             onItem = new ToolStripMenuItem(Tr.T("실시간 보호 켜기(&O)", "Turn on real-time protection(&O)"), null, (s, e) => Toggle(true, 0, null));
             offItem = BuildOffMenu();
             BuildSigItems();
+            BuildAppUpdateItems();
 
             // --- 설정 하위 메뉴 ---
             startupItem = new ToolStripMenuItem(Tr.T("Windows 시작 시 실행(&U)", "&Start with Windows"), null, (s, e) => ToggleStartup());
@@ -93,6 +94,8 @@ namespace DefenderTray
             settingsMenu.DropDownItems.Add(BuildRevertMenu());
             settingsMenu.DropDownItems.Add(driveSuggestItem);
             settingsMenu.DropDownItems.Add(BuildStaleMenu());
+            settingsMenu.DropDownItems.Add(autoUpdateItem);
+            settingsMenu.DropDownItems.Add(BuildCheckUpdateNowItem());
             settingsMenu.DropDownItems.Add(new ToolStripSeparator());
             settingsMenu.DropDownItems.Add(BuildLanguageMenu());
             settingsMenu.DropDownItems.Add(startupItem);
@@ -102,6 +105,7 @@ namespace DefenderTray
             // --- 주 메뉴: 자주 쓰는 것 위주 ---
             var menu = new ContextMenuStrip { ShowItemToolTips = true };
             menu.Items.Add(new ToolStripMenuItem(AppInfo.NameVersion) { Enabled = false });
+            menu.Items.Add(appUpdateItem);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(statusItem);
             menu.Items.Add(tamperItem);
@@ -170,6 +174,7 @@ namespace DefenderTray
             int sver = ssVersion;
             bool readSig = SigReadDue();
             ProcessGuard.Beat(false);
+            AppUpdateTick();
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 RtpState st = RtpState.Unknown;
@@ -506,6 +511,7 @@ namespace DefenderTray
             }
             if (lastBalloonTitle == SigStaleTitle) { StartSigUpdate(); return; }
             if (IsAsrBalloon(lastBalloonTitle)) { ShowAsrSettings(); return; }
+            if (lastBalloonTitle == AppUpdateTitle && appUpdate != null) { InstallAppUpdate(); return; }
             ShowWatchDetail();
         }
 

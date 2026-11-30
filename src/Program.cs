@@ -55,13 +55,23 @@ namespace DefenderTray
             };
 
             bool created;
-            using (var mutex = new Mutex(true, MutexName, out created))
-            {
-                if (!created) return;
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new TrayContext());
-            }
+            instance = new Mutex(true, MutexName, out created);
+            if (!created) { instance.Dispose(); return; }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new TrayContext());
+            ReleaseInstance();
+        }
+
+        static Mutex instance;
+
+        // 중복 실행 방지 해제. 업데이트 설치판(AppMutex로 이 앱이 꺼지길 기다림)을 실행하기 직전에도 부름 (UI 스레드에서)
+        public static void ReleaseInstance()
+        {
+            if (instance == null) return;
+            try { instance.ReleaseMutex(); } catch { }
+            instance.Dispose();
+            instance = null;
         }
 
         const string MutexName = @"Local\DefenderTray_SingleInstance";

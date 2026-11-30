@@ -36,9 +36,45 @@ namespace DefenderTray.Tests
             SignatureUpdateTests();
             AsrTests();
             ProcessGuardTests();
+            UpdaterTests();
             Console.WriteLine();
             Console.WriteLine(failed == 0 ? "ALL PASSED (" + passed + ")" : failed + " FAILED, " + passed + " passed");
             return failed == 0 ? 0 : 1;
+        }
+
+        // ----- 앱 자동 업데이트 -----
+        static void UpdaterTests()
+        {
+            Eq(new Version(1, 4, 0), Updater.ParseTag("v1.4.0"), "tag v1.4.0");
+            Eq(new Version(1, 4, 0), Updater.ParseTag("1.4"), "tag 1.4");
+            True(Updater.ParseTag("latest") == null, "tag garbage");
+            True(Updater.ParseTag(null) == null, "tag null");
+            True(Updater.ParseTag("v1.10.0") > Updater.ParseTag("v1.9.9"), "numeric compare");
+
+            string h1 = new string('a', 64), h2 = new string('b', 64);
+            string sums = h1 + "  DefenderTray-1.4.0-portable.zip\r\n" + h2 + "  DefenderTray-1.4.0-setup.exe\r\n";
+            Eq(h2, Updater.FindHash(sums, "DefenderTray-1.4.0-setup.exe"), "find setup hash");
+            True(Updater.FindHash(sums, "DefenderTray-1.3.0-setup.exe") == null, "other version not found");
+            True(Updater.FindHash("short  DefenderTray-1.4.0-setup.exe", "DefenderTray-1.4.0-setup.exe") == null, "bad hash length");
+
+            // 서명: tools\sign-release.ps1과 같은 방식 (RSA, SHA256, base64)
+            byte[] data = System.Text.Encoding.UTF8.GetBytes(sums);
+            using (var rsa = new System.Security.Cryptography.RSACryptoServiceProvider(2048))
+            {
+                rsa.PersistKeyInCsp = false;
+                string pub = rsa.ToXmlString(false);
+                byte[] sig = System.Text.Encoding.ASCII.GetBytes(Convert.ToBase64String(rsa.SignData(data, "SHA256")));
+                True(Updater.Verify(data, sig, pub), "signature ok");
+                byte[] tampered = System.Text.Encoding.UTF8.GetBytes(sums.Replace('b', 'c'));
+                True(!Updater.Verify(tampered, sig, pub), "tampered sums rejected");
+                True(!Updater.Verify(data, sig, ""), "no key rejected");
+                True(!Updater.Verify(data, System.Text.Encoding.ASCII.GetBytes("not base64!"), pub), "garbage sig rejected");
+                using (var other = new System.Security.Cryptography.RSACryptoServiceProvider(2048))
+                {
+                    other.PersistKeyInCsp = false;
+                    True(!Updater.Verify(data, sig, other.ToXmlString(false)), "other key rejected");
+                }
+            }
         }
 
         // ----- 비정상 종료 감지 -----
