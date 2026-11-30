@@ -81,6 +81,7 @@ namespace DefenderTray
         public string Kind, Value;   // 제외 종류(Paths/Processes/...)와 값
         public bool Added;           // 제외 추가(true) / 삭제(false)
         public bool Policy;          // 그룹 정책 경로의 변경
+        public bool PolicyKey;       // 정책 레지스트리 키에서 찾은 제외로, 이 프로그램이 지울 수 있음 (도메인 PC 아님. PolicyExclusionWatch)
         public bool Mine;          // 이 프로그램의 다른 프로세스(오른쪽 클릭 메뉴)가 한 변경
     }
 

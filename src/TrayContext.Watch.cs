@@ -149,7 +149,8 @@ namespace DefenderTray
         bool revertAdd = AppSettings.Get("RevertAdd") == "1";
         bool revertRemove = AppSettings.Get("RevertRemove") == "1";
         bool revertRtp = AppSettings.Get("RevertRtpOff") == "1";
-        ToolStripMenuItem revertAddItem, revertRemoveItem, revertRtpItem;
+        bool revertGpo = AppSettings.Get("RevertGpoAdd") == "1";
+        ToolStripMenuItem revertAddItem, revertRemoveItem, revertRtpItem, revertGpoItem;
 
         // 같은 대상을 10분 안에 3번 넘게 되돌려야 하면 그룹 정책 등과 다투는 것이므로 멈춤
         readonly Dictionary<string, List<DateTime>> revertHistory = new Dictionary<string, List<DateTime>>(StringComparer.OrdinalIgnoreCase);
@@ -169,9 +170,9 @@ namespace DefenderTray
         List<string> RevertExternal(List<DefenderChange> external)
         {
             var result = new List<string>();
-            if (external.Count == 0 || !(revertAdd || revertRemove || revertRtp)) return result;
+            if (external.Count == 0 || !(revertAdd || revertRemove || revertRtp || revertGpo)) return result;
 
-            foreach (DefenderChange c in RevertPlan.Exclusions(external, revertAdd, revertRemove))
+            foreach (DefenderChange c in RevertPlan.Exclusions(external, revertAdd, revertRemove, revertGpo))
             {
                 string key = RevertPlan.Key(c);
                 string label = c.Text + (c.Added ? Tr.T(" → 다시 삭제", " → removed again") : Tr.T(" → 다시 추가", " → added back"));
@@ -183,7 +184,8 @@ namespace DefenderTray
                 }
                 try
                 {
-                    Defender.SetExclusion(c.Kind, c.Value, !c.Added);   // 처음 변경이 추가였다면 원래는 없었음
+                    if (c.PolicyKey) PolicyExclusionWatch.Remove(c.Kind, c.Value);   // Defender 설정으로는 정책 키 값을 못 지움
+                    else Defender.SetExclusion(c.Kind, c.Value, !c.Added);   // 처음 변경이 추가였다면 원래는 없었음
                     result.Add(label);
                     ActivityLog.Write(ActivityLog.Info, Tr.T("↩ 외부 변경 되돌림: ", "↩ External change reverted: ") + label);
                 }
@@ -242,12 +244,19 @@ namespace DefenderTray
                 Checked = revertRtp,
                 ToolTipText = Tr.T("다른 곳(Windows 보안 앱 포함)에서 실시간 보호를 끄면 다시 켭니다. 끌 때는 이 프로그램을 쓰세요.", "If real-time protection is turned off elsewhere (including the Windows Security app), it is turned back on. Use this program to turn it off.")
             };
+            revertGpoItem = new ToolStripMenuItem(Tr.T("gpedit로 추가한 제외도 삭제(&L)", "Also remove exclusions added via gpedit(&L)"), null, (s, e) => ToggleRevert("RevertGpoAdd"))
+            {
+                Checked = revertGpo,
+                ToolTipText = Tr.T("로컬 그룹 정책(Registry.pol)에 새로 들어온 제외를 지웁니다 (백업 후). 악성코드가 gpedit 정책으로 제외를 숨기는 경우에 대비합니다. 관리자가 직접 gpedit로 제외를 넣는 PC에서는 끄세요. 도메인 PC에서는 동작하지 않습니다.",
+                                   "Removes exclusions newly added to local Group Policy (Registry.pol), after a backup. Guards against malware hiding exclusions in gpedit policy. Turn it off on PCs where an administrator adds exclusions with gpedit. Does nothing on domain PCs.")
+            };
             m.DropDownItems.Add(revertAddItem);
             m.DropDownItems.Add(revertRemoveItem);
             m.DropDownItems.Add(revertRtpItem);
+            m.DropDownItems.Add(revertGpoItem);
             m.DropDownItems.Add(new ToolStripSeparator());
             m.DropDownItems.Add(new ToolStripMenuItem(Tr.T("이 프로그램이 실행 중일 때만 동작합니다", "Works only while this program is running")) { Enabled = false });
-            m.DropDownItems.Add(new ToolStripMenuItem(Tr.T("그룹 정책으로 바뀐 제외는 되돌리지 않습니다", "Exclusions changed by Group Policy are not reverted")) { Enabled = false });
+            m.DropDownItems.Add(new ToolStripMenuItem(Tr.T("도메인 그룹 정책으로 바뀐 제외는 되돌리지 않습니다", "Exclusions changed by domain Group Policy are not reverted")) { Enabled = false });
             return m;
         }
 
@@ -257,6 +266,7 @@ namespace DefenderTray
             string what;
             if (key == "RevertAdd") { on = revertAdd = !revertAdd; revertAddItem.Checked = on; what = Tr.T("외부에서 추가한 제외 삭제", "Remove exclusions added elsewhere"); }
             else if (key == "RevertRemove") { on = revertRemove = !revertRemove; revertRemoveItem.Checked = on; what = Tr.T("외부에서 삭제한 제외 복구", "Restore exclusions removed elsewhere"); }
+            else if (key == "RevertGpoAdd") { on = revertGpo = !revertGpo; revertGpoItem.Checked = on; what = Tr.T("gpedit로 추가한 제외도 삭제", "Also remove exclusions added via gpedit"); }
             else { on = revertRtp = !revertRtp; revertRtpItem.Checked = on; what = Tr.T("외부에서 끈 실시간 보호 다시 켜기", "Turn real-time protection back on if turned off elsewhere"); }
             AppSettings.Set(key, on ? "1" : "0");
             ActivityLog.Write(ActivityLog.Info, Tr.T("설정: ", "Setting: ") + what + (on ? Tr.T(" 켬", " on") : Tr.T(" 끔", " off")));

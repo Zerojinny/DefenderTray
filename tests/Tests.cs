@@ -142,14 +142,33 @@ namespace DefenderTray.Tests
         static void RevertPlanTests()
         {
             // 추가 후 삭제 → 첫 변경(추가) 기준으로 '원래 없었음' → 삭제 대상 하나
-            var plan = RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", true), Ex("Paths", @"C:\x\", false) }, true, true);
+            var plan = RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", true), Ex("Paths", @"C:\x\", false) }, true, true, false);
             Eq(1, plan.Count, "add then remove collapses to one");
             Eq(true, plan[0].Added, "first change decides (added)");
 
-            Eq(0, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", true) }, false, true).Count, "revertAdd off skips added");
-            Eq(1, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", false) }, false, true).Count, "revertRemove on keeps removed");
-            Eq(0, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", true, true) }, true, true).Count, "policy changes are never reverted");
-            Eq(2, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", true), Ex("Processes", @"C:\x", true) }, true, true).Count, "kind is part of key");
+            Eq(0, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", true) }, false, true, false).Count, "revertAdd off skips added");
+            Eq(1, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", false) }, false, true, false).Count, "revertRemove on keeps removed");
+            Eq(0, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", true, true) }, true, true, false).Count, "policy changes are never reverted");
+            Eq(2, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\x", true), Ex("Processes", @"C:\x", true) }, true, true, false).Count, "kind is part of key");
+
+            // 프로그램이 정책 키에 직접 쓴 제외: 추가는 되돌림, 삭제는 데이터를 몰라 되돌리지 않음
+            var pkAdd = Ex("Paths", @"C:\WMV", true); pkAdd.PolicyKey = true;
+            var pkDel = Ex("Paths", @"C:\Old", false); pkDel.PolicyKey = true;
+            Eq(1, RevertPlan.Exclusions(new[] { pkAdd }, true, true, false).Count, "policy-key add reverted");
+            Eq(0, RevertPlan.Exclusions(new[] { pkDel }, true, true, false).Count, "policy-key remove not reverted");
+
+            // gpedit(Registry.pol) 추가: revertGpo만 따름. 도메인 정책(PolicyKey=false)은 절대 안 함
+            var gpAdd = Ex("Paths", @"C:\Evil", true, true); gpAdd.PolicyKey = true;
+            Eq(0, RevertPlan.Exclusions(new[] { gpAdd }, true, true, false).Count, "gpedit add kept when revertGpo off");
+            Eq(1, RevertPlan.Exclusions(new[] { gpAdd }, false, false, true).Count, "gpedit add removed when revertGpo on");
+            Eq(0, RevertPlan.Exclusions(new[] { Ex("Paths", @"C:\Dom", true, true) }, true, true, true).Count, "domain policy never reverted");
+            var gpDel = Ex("Paths", @"C:\Evil", false, true); gpDel.PolicyKey = true;
+            Eq(0, RevertPlan.Exclusions(new[] { gpDel }, true, true, true).Count, "gpedit remove not reverted");
+
+            var added = new List<string>(); var removed = new List<string>();
+            PolicyExclusionWatch.Diff(new[] { @"Paths|C:\A", @"Paths|C:\B" }, new[] { @"paths|c:\a", @"Paths|C:\WMV" }, added, removed);
+            Eq(@"Paths|C:\WMV", string.Join(",", added.ToArray()), "policy diff added (case-insensitive)");
+            Eq(@"Paths|C:\B", string.Join(",", removed.ToArray()), "policy diff removed");
 
             var on = new DefenderChange { IsRtpOn = true };
             var off = new DefenderChange { IsRtpOff = true };

@@ -6,14 +6,17 @@
 [assembly: AssemblyTitle("DefenderTray")]
 [assembly: AssemblyProduct("DefenderTray")]
 [assembly: AssemblyDescription("Microsoft Defender용 트레이 도구 / Tray tool for Microsoft Defender. Not affiliated with Microsoft. Microsoft와 관련 없는 개인 프로젝트입니다.")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 namespace DefenderTray
 {
     static class AppInfo
     {
         public const string DisplayName = "DefenderTray";
+        // "1.2.1.0" → "1.2.1" (AssemblyFileVersion에서 읽음)
+        public static string Version { get { string v = System.Windows.Forms.Application.ProductVersion; return v.EndsWith(".0") ? v.Substring(0, v.Length - 2) : v; } }
+        public static string NameVersion { get { return DisplayName + " " + Version; } }
         public static string Description { get { return Tr.T("Microsoft Defender용 트레이 도구", "Tray tool for Microsoft Defender"); } }
         public static string ShortName { get { return Tr.T("이 도구", "this tool"); } }   // 알림 제목처럼 짧아야 하는 곳
     }

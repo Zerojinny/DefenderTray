@@ -111,12 +111,16 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 ### Change watch, notifications, log
 - **Internal change notifications** (`✓ Changed by this tool`) and **external change notifications** (`⚠ Changed externally`) can be turned on and off separately.
   External changes are detected from the Defender event log (events 5000/5001/5007). Changes made while the app was not running are reported on the next start.
+  Some installers write exclusions straight into the policy registry (`HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions`), which leaves no event, so that key is compared separately.
+  Such entries, when they are not from gpedit or a domain policy, are removed by "Remove exclusions added elsewhere".
+  **Also remove exclusions added via gpedit** (off by default) also removes exclusions newly added to local Group Policy (`Registry.pol`), after a backup. It guards against malware with admin rights hiding exclusions in gpedit policy. It does nothing on domain PCs.
 - **Revert external changes**, each turned on or off separately:
   - remove exclusions added elsewhere
   - restore exclusions removed elsewhere
   - turn real-time protection back on if it was turned off elsewhere
+  - also remove exclusions added via gpedit
 
-  Reverting stops if the same target needs reverting more than 3 times within 10 minutes. Group Policy changes are never reverted.
+  Reverting stops if the same target needs reverting more than 3 times within 10 minutes. Domain Group Policy changes are never reverted.
 - **View log**: filter by internal / external / failed / info entries, and search.
 
 ## Menu
@@ -124,6 +128,8 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 As shown in English (the Korean UI has the same structure):
 
 ```
+DefenderTray 1.2.1          (version; also shown when hovering over the tray icon)
+─────────────
 ● Real-time protection: off — back on at 14:30 (25 min left)
 Tamper Protection: off
 Protection updates: 1.463.411.0 (today 08:43)

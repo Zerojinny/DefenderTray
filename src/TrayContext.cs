@@ -100,6 +100,8 @@ namespace DefenderTray
 
             // --- 주 메뉴: 자주 쓰는 것 위주 ---
             var menu = new ContextMenuStrip { ShowItemToolTips = true };
+            menu.Items.Add(new ToolStripMenuItem(AppInfo.NameVersion) { Enabled = false });
+            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(statusItem);
             menu.Items.Add(tamperItem);
             menu.Items.Add(sigItem);
@@ -124,7 +126,7 @@ namespace DefenderTray
             tray = new NotifyIcon
             {
                 Icon = iconUnknown,
-                Text = Tr.T("Defender 실시간 보호", "Defender real-time protection"),
+                Text = AppInfo.NameVersion,
                 ContextMenuStrip = menu,
                 Visible = true
             };
@@ -170,6 +172,12 @@ namespace DefenderTray
                 try { tamper = Defender.IsTamperProtected(); } catch { }
                 try { st = Defender.GetState(); } catch { }
                 try { changes = DefenderWatch.ReadNew(); } catch { }
+                try
+                {
+                    List<DefenderChange> pol = PolicyExclusionWatch.ReadNew();
+                    if (pol.Count > 0) { if (changes == null) changes = new List<DefenderChange>(); changes.AddRange(pol); }
+                }
+                catch { }
                 try { drives = DriveWatch.Snapshot(); } catch { }
                 try { ss = SmartScreen.GetAll(); } catch { }
                 OnUi(() =>
@@ -254,7 +262,8 @@ namespace DefenderTray
                 tip = Tr.F(" ({0}에 켜짐)", " (on at {0})", TimedOff.WhenLabel(local, DateTime.Now));
             }
             statusItem.Text = Tr.T("● 실시간 보호: ", "● Real-time protection: ") + state + extra;
-            string t = Tr.T("Defender 실시간 보호: ", "Defender real-time protection: ") + state + tip;
+            // 첫 줄에 버전. NotifyIcon 툴팁은 63자까지라 둘째 줄의 "Defender"는 뺌
+            string t = AppInfo.NameVersion + "\n" + Tr.T("실시간 보호: ", "Real-time protection: ") + state + tip;
             tray.Text = t.Length > 63 ? t.Substring(0, 63) : t;   // NotifyIcon 툴팁은 63자 제한
         }
 

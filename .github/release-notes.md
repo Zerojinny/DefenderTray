@@ -2,9 +2,14 @@
 
 **DefenderTray** — Microsoft Defender용 트레이 도구입니다. **Microsoft와 관련 없는 개인 프로젝트입니다.**
 
-## 이번 버전 (1.2.0)
+## 이번 버전 (1.2.1)
 
-- **보호 업데이트** 기능을 추가했습니다.
+- 일부 설치 프로그램이 제외를 **정책 레지스트리**(`HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions`)에 직접 써 넣는 경우를 감지합니다. 이때는 Defender 이벤트 로그에 기록이 남지 않아 지금까지 알 수 없었습니다.
+  - gpedit·도메인 정책이 아닌 이런 항목은 "외부에서 추가한 제외 삭제"로 지웁니다. gpedit·도메인 정책 항목은 지금처럼 되돌리지 않습니다.
+  - 업데이트 후 처음 실행하면 이미 들어 있던 항목도 한 번 알립니다 (도메인 PC 제외).
+- 트레이 메뉴 맨 위와 트레이 아이콘 마우스오버에 현재 버전을 표시합니다.
+- **외부 변경 되돌리기 → gpedit로 추가한 제외도 삭제** (기본 꺼짐): 로컬 그룹 정책(`Registry.pol`)에 새로 들어온 제외도 백업 후 지웁니다. 관리자 권한을 얻은 악성코드가 gpedit 정책으로 제외를 숨기는 경우에 대비합니다. 도메인 PC에서는 동작하지 않습니다.
+- (1.2.0) **보호 업데이트** 기능을 추가했습니다.
   - 메뉴 위쪽에 보안 인텔리전스(정의) 버전과 마지막 업데이트 시각을 보여 줍니다. 마우스를 올리면 엔진·플랫폼 버전이 나옵니다.
   - **보호 업데이트 확인**: Windows 보안의 "업데이트 확인"과 같습니다. 백그라운드에서 받고, 끝나면 바뀐 버전 또는 "이미 최신"을 알려 줍니다.
   - **설정 → 오래된 보호 업데이트 경고**: 마지막 업데이트 뒤 1일 / 3일(기본) / 7일이 지나면 하루에 한 번 알리고, 알림을 누르면 바로 업데이트합니다. 끌 수 있습니다.
@@ -34,9 +39,14 @@
 
 **DefenderTray** — tray tool for Microsoft Defender. **This is a personal project and is not affiliated with Microsoft.**
 
-## What's new in 1.2.0
+## What's new in 1.2.1
 
-- **Protection updates**:
+- Detects exclusions that some installers write straight into the **policy registry** (`HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions`). Defender logs no event for these, so they went unnoticed before.
+  - Such entries, when not from gpedit or a domain policy, are removed by "Remove exclusions added elsewhere". gpedit and domain policy entries are still never reverted.
+  - On the first run after updating, entries already there are reported once (except on domain PCs).
+- The current version is shown at the top of the tray menu and when hovering over the tray icon.
+- **Revert external changes → Also remove exclusions added via gpedit** (off by default): also removes exclusions newly added to local Group Policy (`Registry.pol`), after a backup. Guards against malware with admin rights hiding exclusions in gpedit policy. Does nothing on domain PCs.
+- (1.2.0) **Protection updates**:
   - The top of the menu shows the security intelligence version and when it was last updated. Hover over it for the engine and platform versions.
   - **Check for protection updates**: the same as "Check for updates" in Windows Security. It runs in the background and reports the new version, or "Already up to date".
   - **Settings → Out-of-date update warning**: once a day, notifies you when updates are older than 1 day, 3 days (default) or 7 days; click the notification to update right away. Can be turned off.
