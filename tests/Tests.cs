@@ -37,12 +37,28 @@ namespace DefenderTray.Tests
             AsrTests();
             ProcessGuardTests();
             UpdaterTests();
+            MpScanTests();
             Console.WriteLine();
             Console.WriteLine(failed == 0 ? "ALL PASSED (" + passed + ")" : failed + " FAILED, " + passed + " passed");
             return failed == 0 ? 0 : 1;
         }
 
         // ----- 앱 자동 업데이트 -----
+        // 실제 Defender로 drivers 폴더 검사: 끝 알림의 파일 수·진행률을 받는지 (구조체 위치 실측값 확인).
+        // 현재 파일은 진행 알림에만 오는데, 최근 검사한 파일은 캐시로 건너뛰어 진행 알림이 없을 수 있어 확인하지 않음
+        static void MpScanTests()
+        {
+            // CI(GitHub Actions)에서는 Defender 상태를 보장할 수 없어 건너뜀
+            if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") { Console.WriteLine("  (MpScan 건너뜀: CI)"); return; }
+            if (!MpScan.Available) { Console.WriteLine("  (MpScan 건너뜀: MpClient.dll 없음 또는 32비트)"); return; }
+            string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\drivers");
+            var s = new MpScan();
+            True(s.Run(3, dir), "mpscan finished");
+            True(System.Threading.Interlocked.Read(ref s.Files) > 0, "mpscan files counted");
+            Eq(1000000, s.Ppm, "mpscan ppm complete");
+            Eq(0, s.Threats, "mpscan no threats");
+        }
+
         static void UpdaterTests()
         {
             Eq(new Version(1, 4, 0), Updater.ParseTag("v1.4.0"), "tag v1.4.0");

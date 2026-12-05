@@ -258,7 +258,7 @@ namespace DefenderTray
 
         static void OpenProtectionHistory()
         {
-            try { Process.Start("windowsdefender://threathistory"); }
+            try { Process.Start("windowsdefender://history"); }
             catch { try { Process.Start("windowsdefender://threat"); } catch { } }
         }
 

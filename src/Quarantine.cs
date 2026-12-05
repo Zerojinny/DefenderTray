@@ -31,13 +31,26 @@ namespace DefenderTray
         public DateTime Quarantined;
         public string Process;
         public bool? InList;       // MpCmdRun 격리 목록에 있는지 (null = 확인 못 함)
+        public int Status;         // ThreatStatusID (3 = 격리됨)
     }
 
     static class Quarantine
     {
         const string Ns = @"root\Microsoft\Windows\Defender";
 
-        public static List<QuarantineItem> GetItems()
+        public static List<QuarantineItem> GetItems() { return Query("ThreatStatusID = 3"); }
+
+        // 검사에서 발견한 경로(압축 안이면 "a.zip->b.exe")의 감지 기록. 경로마다 하나, 못 찾으면 null
+        public static QuarantineItem[] Find(IList<string> paths)
+        {
+            var r = new QuarantineItem[paths.Count];
+            foreach (QuarantineItem it in Query(null))
+                for (int i = 0; i < paths.Count; i++)
+                    if (string.Equals(it.Path, paths[i], StringComparison.OrdinalIgnoreCase) && (r[i] == null || it.Detected > r[i].Detected)) r[i] = it;
+            return r;
+        }
+
+        static List<QuarantineItem> Query(string where)
         {
             var names = new Dictionary<long, KeyValuePair<string, int>>();
             try
@@ -51,7 +64,7 @@ namespace DefenderTray
 
             var list = new List<QuarantineItem>();
             using (var s = new ManagementObjectSearcher(Ns,
-                "SELECT ThreatID, Resources, InitialDetectionTime, RemediationTime, ProcessName FROM MSFT_MpThreatDetection WHERE ThreatStatusID = 3"))
+                "SELECT ThreatID, Resources, InitialDetectionTime, RemediationTime, ProcessName, ThreatStatusID FROM MSFT_MpThreatDetection" + (where == null ? "" : " WHERE " + where)))
             {
                 foreach (ManagementObject mo in s.Get())
                 {
@@ -61,6 +74,7 @@ namespace DefenderTray
                     DateTime det = Dmtf(mo["InitialDetectionTime"]) ?? DateTime.MinValue;
                     DateTime rem = Dmtf(mo["RemediationTime"]) ?? det;
                     string proc = (mo["ProcessName"] ?? "").ToString();
+                    int status = mo["ThreatStatusID"] == null ? 0 : Convert.ToInt32(mo["ThreatStatusID"]);
                     string[] res = mo["Resources"] as string[] ?? new string[0];
                     foreach (string r in res)
                     {
@@ -77,7 +91,8 @@ namespace DefenderTray
                             IsFile = string.Equals(type, "file", StringComparison.OrdinalIgnoreCase),
                             Detected = det,
                             Quarantined = rem,
-                            Process = proc
+                            Process = proc,
+                            Status = status
                         });
                     }
                 }
@@ -170,6 +185,25 @@ namespace DefenderTray
                 t.Join(2000);
                 output = o + (err ?? "");
                 return p.ExitCode;
+            }
+        }
+
+        // 치료가 끝난 상태 (치료됨·격리됨·삭제됨·차단됨)
+        public static bool IsRemediated(int status) { return status == 2 || status == 3 || status == 4 || status == 6; }
+
+        public static string StatusText(int s)
+        {
+            switch (s)
+            {
+                case 1: return Tr.T("감지됨 (치료 안 됨)", "Detected (not remediated)");
+                case 2: return Tr.T("치료됨", "Cleaned");
+                case 3: return Tr.T("격리됨", "Quarantined");
+                case 4: return Tr.T("삭제됨", "Removed");
+                case 5: return Tr.T("허용됨", "Allowed");
+                case 6: return Tr.T("차단됨", "Blocked");
+                case 102: return Tr.T("격리 실패", "Quarantine failed");
+                case 103: return Tr.T("삭제 실패", "Remove failed");
+                default: return Tr.T("상태 ", "Status ") + s;
             }
         }
 

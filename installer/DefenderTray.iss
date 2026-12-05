@@ -69,6 +69,8 @@ korean.LogLabel=기록
 english.LogLabel=Log
 korean.DefenderKept=Defender의 검사 제외·예약 검사·SmartScreen 설정은 그대로 남습니다.
 english.DefenderKept=Defender exclusions, scheduled scan and SmartScreen settings are kept.
+korean.ViewChangelog=변경 내역 보기
+english.ViewChangelog=View changelog
 
 [Tasks]
 Name: "startup"; Description: "{cm:TaskStartup}"
@@ -82,6 +84,7 @@ Source: "..\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.en.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\CHANGELOG.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "{cm:AppDescription}"; Tasks: startmenu
@@ -110,6 +113,8 @@ Filename: "{app}\{#AppExe}"; Parameters: "--unregister-shell"; Tasks: not shellm
 ; 설치 후 실행은 원래 사용자 권한으로 돈다. 이 앱은 관리자 권한(requireAdministrator)이 필요하므로
 ; CreateProcess로는 오류 740이 남 → shellexec로 실행해 탐색기 더블클릭처럼 권한 상승을 거치게 함
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent shellexec
+; 마지막 화면의 "변경 내역 보기" (기본 체크 안 함). .md 연결 프로그램이 없는 PC도 있어 메모장으로 엶
+Filename: "{win}\notepad.exe"; Parameters: """{app}\CHANGELOG.md"""; Description: "{cm:ViewChangelog}"; Flags: nowait postinstall skipifsilent unchecked
 ; 앱의 자동 업데이트는 /VERYSILENT /RELAUNCH=1 로 실행 → 조용한 설치 뒤에도 앱을 다시 실행
 Filename: "{app}\{#AppExe}"; Flags: nowait shellexec; Check: Relaunch
 

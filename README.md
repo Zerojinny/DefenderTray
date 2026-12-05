@@ -32,7 +32,7 @@ Microsoft Defender 실시간 보호를 트레이 아이콘에서 켜고 끄고, 
 - GitHub Actions도 같은 `release.ps1`을 씁니다.
 
 ### 새 버전 올리기 (개발자)
-1. `src/AssemblyInfo.cs`의 `AssemblyVersion`·`AssemblyFileVersion`을 올리고 커밋·푸시합니다.
+1. `src/AssemblyInfo.cs`의 `AssemblyVersion`·`AssemblyFileVersion`을 올리고, `CHANGELOG.md`(설치판 마지막 화면의 "변경 내역 보기")와 `.github/release-notes.md`(릴리스 본문)를 고친 뒤 커밋·푸시합니다.
 2. 같은 번호로 태그를 붙여 푸시합니다: `git tag v1.0.1` → `git push origin v1.0.1`
 3. GitHub Actions(`.github/workflows/release.yml`)가 빌드·시험 후 설치판·포터블판·체크섬을 Releases에 올립니다.
    Actions 탭에서 수동 실행하면 릴리스 없이 결과물만 만들어 시험할 수 있습니다.
@@ -95,6 +95,8 @@ Microsoft Defender 실시간 보호를 트레이 아이콘에서 켜고 끄고, 
 
 ### 검사
 - **연결된 드라이브 수동 검사 ▸**: 이동식·고정 드라이브를 골라 검사.
+- **검사 진행 창**: 드라이브·폴더 검사와 "지금 검사"(빠른·전체)는 진행 창을 띄웁니다. 진행률(Defender 추정값), 검사한 파일 수, 지금 검사 중인 파일, 발견된 위협 수, 경과 시간을 보여 주고 **검사 취소**를 할 수 있습니다.
+  창을 닫아도 검사는 계속되고 끝나면 알려 줍니다. 발견된 위협은 검사가 끝난 뒤 Defender 기본 동작(격리 등)으로 자동 치료하고, 창 아래 목록에 파일·위협 이름·처리 결과(격리됨 등)를 보여 줍니다. 목록에서 **파일 위치 열기**, **격리 항목 열기(복원)**를 할 수 있습니다.
 - **새 드라이브 연결 시 검사 제안** (설정, 켜고 끌 수 있음): USB나 외장 디스크를 연결하면 알림을 띄우고, 알림을 누르면 검사합니다.
 - **예약 검사 설정** (설정): 검사 종류·요일·시각·CPU 한도·놓친 검사·전체 검사 범위, 마지막 빠른/전체 검사 시각, 지금 검사.
   예약 검사는 Windows 자동 유지 관리와 함께 실행되어 정한 시각보다 늦어질 수 있습니다.
@@ -138,7 +140,7 @@ Microsoft Defender 실시간 보호를 트레이 아이콘에서 켜고 끄고, 
 ## 메뉴 구성
 
 ```
-DefenderTray 1.3.1          (버전, 트레이 아이콘에 마우스를 올려도 보임)
+DefenderTray 1.4.0          (버전, 트레이 아이콘에 마우스를 올려도 보임)
 ─────────────
 ● 실시간 보호: 꺼짐 — 14:30에 다시 켜짐 (25분 남음)
 변조 방지: 꺼짐
@@ -182,6 +184,7 @@ Windows 보안 열기(S)
 | `src/TrayContext*.cs` | 트레이 메뉴. 상태 확인(백그라운드)·켜기/끄기·시간 지정 끄기·새 드라이브 / 외부 변경 감시 / 제외 메뉴 / 검사 / 보호 업데이트 |
 | `src/SignatureUpdate.cs` | 보호 업데이트(보안 인텔리전스) 버전 조회·업데이트 실행·오래됨 판단 |
 | `src/Updater.cs`, `TrayContext.AppUpdate.cs`, `tools/sign-release.ps1` | 앱 자동 업데이트(확인·서명 검증·설치), 릴리스 서명 |
+| `src/MpScan.cs`, `ScanProgressForm.cs` | MpClient.dll 검사 API(진행 알림·취소), 검사 진행 창 |
 | `src/Defender.cs` | WMI(`root\Microsoft\Windows\Defender`)로 상태·설정·제외·검사 |
 | `src/DefenderWatch.cs` | 이벤트 로그 해석, 이 프로그램이 한 변경 기록(`SelfChanges`) |
 | `src/RevertPlan.cs`, `TimedOff.cs`, `DriveWatch.cs`, `ExclusionScope.cs`, `ScanSchedule.cs` | 시험 가능한 순수 로직 |

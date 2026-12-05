@@ -65,37 +65,15 @@ namespace DefenderTray
         public static bool RequestTypedScan(int scanType)
         {
             if (instance == null) return false;
-            TrayContext t = instance;
             string what = scanType == 2 ? Tr.T("전체 검사", "Full scan") : Tr.T("빠른 검사", "Quick scan");
-            t.Balloon(3000, Tr.T("검사 시작", "Scan started"), what + Tr.T("를 시작했습니다. 완료되면 알려 드립니다.", " started. You'll be notified when it finishes."), ToolTipIcon.Info);
-            ActivityLog.Write(ActivityLog.Info, what + Tr.T(" 시작", " started"));
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                string error = null;
-                try { Defender.StartScanOfType(scanType); }
-                catch (Exception ex) { error = ex.Message; }
-                t.OnUi(() =>
-                {
-                    if (error != null)
-                    {
-                        ActivityLog.Write(ActivityLog.Failed, what + " — " + error);
-                        t.Balloon(6000, Tr.T("검사 실패", "Scan failed"), error, ToolTipIcon.Error);
-                    }
-                    else
-                    {
-                        ActivityLog.Write(ActivityLog.Info, what + Tr.T(" 완료", " finished"));
-                        t.Balloon(5000, Tr.T("검사 완료", "Scan finished"), what + Tr.T("가 끝났습니다.\r\n발견된 위협은 Windows 보안 → 보호 기록에서 확인하세요.", " finished.\r\nCheck Windows Security → Protection history for any threats found."), ToolTipIcon.Info);
-                    }
-                    if (scheduleForm != null && !scheduleForm.IsDisposed) scheduleForm.RefreshScanTimes();
-                });
-            });
+            instance.RunScans(what, new[] { new KeyValuePair<int, string>(scanType, null) });
             return true;
         }
 
         static ScheduleForm scheduleForm;
         static QuarantineForm quarantineForm;
 
-        static void ShowQuarantine()
+        internal static void ShowQuarantine()
         {
             if (quarantineForm == null || quarantineForm.IsDisposed)
             {
@@ -125,35 +103,102 @@ namespace DefenderTray
             scheduleForm.TopMost = false;
         }
 
+        // 발견 경로의 감지 기록. 치료 직후에는 상태가 늦게 바뀔 수 있어 몇 번 다시 읽음
+        static QuarantineItem[] LookupThreats(IList<string> paths)
+        {
+            var items = new QuarantineItem[paths.Count];
+            for (int tries = 0; paths.Count > 0 && tries < 5; tries++)
+            {
+                if (tries > 0) Thread.Sleep(2000);
+                try { items = Quarantine.Find(paths); } catch { }
+                if (Array.TrueForAll(items, it => it != null && it.Status != 1)) break;
+            }
+            return items;
+        }
+
         // 여러 위치를 차례로 검사 (동시에 여러 검사를 걸면 Defender가 거부할 수 있음)
         void StartScans(IList<string> targets)
         {
-            var list = new List<string>(targets);
-            string what = list.Count == 1 ? list[0] : list.Count + Tr.T("개 위치", " locations");
-            Balloon(3000, Tr.T("검사 시작", "Scan started"), what + Tr.T(" 검사를 시작했습니다. 완료되면 알려 드립니다.", ": scan started. You'll be notified when it finishes."), ToolTipIcon.Info);
+            var jobs = new List<KeyValuePair<int, string>>();
+            foreach (string t in targets) jobs.Add(new KeyValuePair<int, string>(3, t));
+            RunScans(jobs.Count == 1 ? jobs[0].Value : jobs.Count + Tr.T("개 위치", " locations"), jobs);
+        }
+
+        // 검사(종류, 경로)를 차례로 실행하며 진행 창에 보여 줌. 창을 닫아도 검사는 계속되고 끝나면 알림
+        void RunScans(string what, IList<KeyValuePair<int, string>> jobs)
+        {
+            var form = new ScanProgressForm(what);
+            form.Show();
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 var failed = new List<string>();
-                foreach (string root in list)
+                var foundPaths = new List<string>();
+                long files = 0; int threats = 0;
+                bool detail = MpScan.Available, cancelled = false;
+                for (int i = 0; i < jobs.Count && !cancelled && !form.Cancelled; i++)
                 {
-                    ActivityLog.Write(ActivityLog.Info, root + Tr.T(" 검사 시작", ": scan started"));
+                    int type = jobs[i].Key, n = i + 1;
+                    string name = jobs[i].Value ?? what;
+                    MpScan scan = detail ? new MpScan() : null;
+                    OnUi(() => form.Begin(scan, name, n, jobs.Count));
+                    ActivityLog.Write(ActivityLog.Info, name + Tr.T(" 검사 시작", ": scan started"));
                     try
                     {
-                        Defender.StartCustomScan(root);
-                        ActivityLog.Write(ActivityLog.Info, root + Tr.T(" 검사 완료", ": scan finished"));
+                        if (scan != null) cancelled = !scan.Run(type, jobs[i].Value);
+                        else if (type == 3) Defender.StartCustomScan(jobs[i].Value);
+                        else Defender.StartScanOfType(type);
+                        string tail = scan == null ? "" : Tr.F(" (파일 {0:N0}개, 위협 {1}개)", " ({0:N0} files, {1} threat(s))", Interlocked.Read(ref scan.Files), scan.Threats);
+                        ActivityLog.Write(cancelled ? ActivityLog.Failed : ActivityLog.Info, name + (cancelled ? Tr.T(" 검사 취소됨", ": scan cancelled") : Tr.T(" 검사 완료", ": scan finished")) + tail);
                     }
                     catch (Exception ex)
                     {
-                        ActivityLog.Write(ActivityLog.Failed, root + Tr.T(" 검사 — ", ": scan — ") + ex.Message);
-                        failed.Add(root + " — " + ex.Message);
+                        ActivityLog.Write(ActivityLog.Failed, name + Tr.T(" 검사 — ", ": scan — ") + ex.Message);
+                        failed.Add(name + " — " + ex.Message);
                     }
+                    if (scan != null)
+                    {
+                        files += Interlocked.Read(ref scan.Files); threats += scan.Threats;
+                        foreach (string f in scan.Found) if (!foundPaths.Contains(f)) foundPaths.Add(f);
+                    }
+                }
+                cancelled |= form.Cancelled;
+                QuarantineItem[] items = LookupThreats(foundPaths);
+                int notFixed = 0;
+                for (int i = 0; i < foundPaths.Count; i++)
+                {
+                    QuarantineItem it = items[i];
+                    bool ok = it != null && Quarantine.IsRemediated(it.Status);
+                    if (!ok) notFixed++;
+                    ActivityLog.Write(ok ? ActivityLog.Info : ActivityLog.Failed, Tr.T("검사에서 발견: ", "Found by scan: ") + foundPaths[i] +
+                        (it == null ? "" : " — " + it.Name + " — " + Quarantine.StatusText(it.Status)));
                 }
                 OnUi(() =>
                 {
+                    form.ShowResults(foundPaths, items);
+                    string found = notFixed > 0
+                        ? Tr.F("위협 {0}개 발견, 그중 {1}개는 치료되지 않았습니다. 목록을 확인하세요.", "{0} threat(s) found; {1} not remediated. Check the list.", Math.Max(threats, foundPaths.Count), notFixed)
+                        : threats > 0 || foundPaths.Count > 0
+                        ? Tr.F("위협 {0}개를 발견해 치료했습니다.", "Found and remediated {0} threat(s).", Math.Max(threats, foundPaths.Count))
+                        : detail ? Tr.T("발견된 위협이 없습니다.", "No threats found.")
+                        : Tr.T("발견된 위협은 Windows 보안 → 보호 기록에서 확인하세요.", "Check Windows Security → Protection history for any threats found.");
+                    string count = detail ? Tr.F("파일 {0:N0}개 검사. ", "{0:N0} files scanned. ", files) : "";
                     if (failed.Count > 0)
+                    {
+                        form.Finish(Summarize(failed, null));
                         Balloon(6000, Tr.T("검사 실패", "Scan failed"), Summarize(failed, null), ToolTipIcon.Error);
+                    }
+                    else if (cancelled)
+                    {
+                        form.Finish(Tr.T("검사를 취소했습니다. ", "Scan cancelled. ") + count + (threats > 0 ? found : ""));
+                        Balloon(5000, Tr.T("검사 취소됨", "Scan cancelled"), what + Tr.T(" 검사를 취소했습니다.", ": scan cancelled."), ToolTipIcon.Info);
+                    }
                     else
-                        Balloon(5000, Tr.T("검사 완료", "Scan finished"), what + Tr.T(" 검사가 끝났습니다.\r\n발견된 위협은 Windows 보안 → 보호 기록에서 확인하세요.", ": scan finished.\r\nCheck Windows Security → Protection history for any threats found."), ToolTipIcon.Info);
+                    {
+                        form.Finish(count + found);
+                        Balloon(5000, Tr.T("검사 완료", "Scan finished"), what + Tr.T(" 검사가 끝났습니다.\r\n", ": scan finished.\r\n") + count + found,
+                            threats > 0 || foundPaths.Count > 0 ? ToolTipIcon.Warning : ToolTipIcon.Info);
+                    }
+                    if (scheduleForm != null && !scheduleForm.IsDisposed) scheduleForm.RefreshScanTimes();
                 });
             });
         }

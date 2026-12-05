@@ -33,7 +33,7 @@ Step 'installer' {
 Step 'portable' {
     $p = Join-Path $dist 'portable'
     New-Item -ItemType Directory $p | Out-Null
-    Copy-Item "$root\DefenderTray.exe", "$root\README.md", "$root\README.en.md", "$root\LICENSE" $p
+    Copy-Item "$root\DefenderTray.exe", "$root\README.md", "$root\README.en.md", "$root\CHANGELOG.md", "$root\LICENSE" $p
     Compress-Archive -Path "$p\*" -DestinationPath "$dist\DefenderTray-$version-portable.zip" -Force
     Remove-Item $p -Recurse -Force
 }

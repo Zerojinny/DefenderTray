@@ -2,14 +2,21 @@
 
 **DefenderTray** — Microsoft Defender용 트레이 도구입니다. **Microsoft와 관련 없는 개인 프로젝트입니다.**
 
-## 이번 버전 (1.3.1)
+## 이번 버전 (1.4.0)
 
-- **앱 자동 업데이트**를 추가했습니다.
+- **검사 진행 창**: 드라이브·폴더 검사와 "지금 검사"(빠른·전체)를 하면 진행 창이 뜹니다.
+  - 진행률(Defender 추정값), 검사한 파일 수, 지금 검사 중인 파일, 발견된 위협 수, 경과 시간을 보여 주고 **검사 취소**를 할 수 있습니다.
+  - 창을 닫아도 검사는 계속되고, 끝나면 알려 줍니다.
+- **발견된 위협 목록**: 검사 중 발견한 파일을 창 아래 목록에 보여 줍니다. 검사가 끝나면 Defender 기본 동작(격리 등)으로 자동 치료하고 위협 이름과 처리 결과를 채웁니다. 목록에서 **파일 위치 열기**, **격리 항목 열기(복원)**를 할 수 있습니다.
+- 격리 항목 창의 **Windows 보안 보호 기록** 버튼이 보호 기록을 바로 엽니다 (전에는 Windows 보안 홈).
+- 설치판과 포터블판에 변경 내역 `CHANGELOG.md`를 넣었습니다. 설치 마지막 화면에서 **변경 내역 보기**를 고를 수 있습니다.
+- 1.3.1을 쓰고 있으면 앱 자동 업데이트로 이 버전을 받을 수 있습니다.
+- (1.3.1) **앱 자동 업데이트**를 추가했습니다.
   - 하루 한 번 GitHub Releases에서 새 버전을 확인하고 알립니다. 알림이나 메뉴 맨 위 **⬆ 새 버전 … 설치**를 누르면 내려받아 조용히 설치하고 다시 실행합니다. 포터블판은 내려받기 페이지를 엽니다.
   - 개발자의 개인 키로 서명한 `SHA256SUMS.txt.sig`가 앱에 든 공개 키로 확인되고 설치판 해시가 맞을 때만 설치합니다. GitHub 계정이나 릴리스가 변조되어도 가짜 업데이트는 설치되지 않습니다.
   - GitHub API를 쓰지 않고 확인 시각을 흩어서, 여러 PC가 같은 공인 IP를 써도 호출 제한에 걸리지 않습니다.
   - **설정 → 업데이트 자동 확인**으로 끌 수 있습니다 (기본 켜짐). 학교처럼 중앙에서 배포하는 곳은 끄는 것을 권합니다.
-  - 1.3.0 이하에는 이 기능이 없으므로 이번 버전은 직접 설치해야 합니다.
+  - 1.3.0 이하에는 이 기능이 없으므로 직접 설치해야 합니다.
 - (1.3.0) **공격 표면 감소(ASR) 규칙**을 관리합니다.
   - 트레이 메뉴 **공격 표면 감소(ASR) 규칙...** 창에서 규칙 19개마다 관리 안 함 / 끔 / 감사 / 경고 / 차단을 고릅니다. "모두 감사로" 버튼이 있고, 그룹 정책·MDM이 정한 규칙은 바꾸지 않습니다.
   - **권장 설정 (USB 바이러스 대비)**: "USB에서 실행되는 신뢰할 수 없는·서명 없는 프로세스 차단", "복사되거나 위장한 시스템 도구 사용 차단" 규칙과 "외부에서 추가한 제외 삭제", "새 드라이브 연결 시 검사 제안"을 한 번에 켭니다.
@@ -53,14 +60,21 @@
 
 **DefenderTray** — tray tool for Microsoft Defender. **This is a personal project and is not affiliated with Microsoft.**
 
-## What's new in 1.3.1
+## What's new in 1.4.0
 
-- **Automatic app updates**.
+- **Scan progress window**: drive and folder scans and "Scan now" (quick/full) open a progress window.
+  - It shows progress (Defender's estimate), files scanned, the file being scanned, threats found and elapsed time, and has **Cancel scan**.
+  - Closing the window does not stop the scan; you're notified when it finishes.
+- **List of threats found**: files found during the scan are listed at the bottom of the window. After the scan they are remediated automatically with Defender's default action (quarantine, etc.), and the list shows the threat name and result. From the list you can **Open file location** or **Open quarantine (restore)**.
+- The **Windows Security protection history** button in the Quarantine window now opens Protection history directly (it used to open the Windows Security home page).
+- The installer and portable edition now include the changelog `CHANGELOG.md`, and the last setup page offers **View changelog**.
+- If you are on 1.3.1, you can get this version through automatic app updates.
+- (1.3.1) **Automatic app updates**.
   - Checks GitHub Releases for a new version once a day and notifies you. Click the notification or **⬆ Install new version …** at the top of the menu to download, install silently and restart the app. The portable edition opens the download page.
   - Installs only when `SHA256SUMS.txt.sig`, signed with the developer's private key, verifies against the public key built into the app and the installer hash matches. A tampered GitHub account or release cannot push a fake update.
   - It does not use the GitHub API and spreads out check times, so many PCs behind one public IP do not hit rate limits.
   - Turn it off with **Settings → Check for app updates automatically** (on by default). Turning it off is recommended where the app is deployed centrally, such as schools.
-  - 1.3.0 and earlier do not have this feature, so install this version manually.
+  - 1.3.0 and earlier do not have this feature, so install manually.
 - (1.3.0) **Attack surface reduction (ASR) rules** can be managed.
   - The tray **Attack surface reduction (ASR) rules...** window sets each of the 19 rules to Not configured / Off / Audit / Warn / Block. It has an "All to Audit" button and leaves rules set by Group Policy or MDM alone.
   - **Recommended (USB malware)**: turns on the rules "Block untrusted and unsigned processes that run from USB" and "Block use of copied or impersonated system tools", plus "Remove exclusions added elsewhere" and "Suggest a scan for new drives", in one step.

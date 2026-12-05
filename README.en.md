@@ -33,7 +33,7 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 - GitHub Actions runs the same `release.ps1`.
 
 ### Publishing a new version (developers)
-1. Bump `AssemblyVersion` and `AssemblyFileVersion` in `src/AssemblyInfo.cs`, then commit and push.
+1. Bump `AssemblyVersion` and `AssemblyFileVersion` in `src/AssemblyInfo.cs`, update `CHANGELOG.md` ("View changelog" on the last setup page) and `.github/release-notes.md` (the release text), then commit and push.
 2. Push a tag with the same number: `git tag v1.0.1` → `git push origin v1.0.1`.
 3. GitHub Actions (`.github/workflows/release.yml`) builds, tests and publishes the installer, the portable zip and the checksums to Releases.
    Running the workflow manually from the Actions tab builds the files without creating a release.
@@ -95,6 +95,8 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 
 ### Scans
 - **Scan a connected drive ▸**: choose a removable or fixed drive to scan.
+- **Scan progress window**: drive and folder scans and "Scan now" (quick/full) open a progress window. It shows progress (Defender's estimate), files scanned, the file being scanned, threats found and elapsed time, and has **Cancel scan**.
+  Closing the window does not stop the scan; you're notified when it finishes. Threats found are remediated automatically with Defender's default action (quarantine, etc.) after the scan, and listed in the window with the file, threat name and result (Quarantined, etc.). From the list you can **Open file location** or **Open quarantine (restore)**.
 - **Suggest a scan for new drives** (in Settings, can be turned on or off): plugging in a USB stick or external disk shows a notification, and clicking it starts a scan.
 - **Scheduled scan settings** (in Settings): scan type, day, time, CPU limit, catch-up scans, full-scan scope; the last quick/full scan times; scan now.
   Scheduled scans run together with Windows automatic maintenance, so they may run later than the set time.
@@ -149,7 +151,7 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 As shown in English (the Korean UI has the same structure):
 
 ```
-DefenderTray 1.3.1          (version; also shown when hovering over the tray icon)
+DefenderTray 1.4.0          (version; also shown when hovering over the tray icon)
 ─────────────
 ● Real-time protection: off — back on at 14:30 (25 min left)
 Tamper Protection: off
@@ -193,6 +195,7 @@ E&xit
 | `src/TrayContext*.cs` | Tray menu: background status polling, on/off, timed off, new drives / external-change watch / exclusion menu / scans / SmartScreen / protection updates |
 | `src/SignatureUpdate.cs` | Protection update (security intelligence) status, running updates, out-of-date check |
 | `src/Updater.cs`, `TrayContext.AppUpdate.cs`, `tools/sign-release.ps1` | Automatic app updates (check, signature verification, install) and release signing |
+| `src/MpScan.cs`, `ScanProgressForm.cs` | MpClient.dll scan API (progress callbacks, cancel), scan progress window |
 | `src/Defender.cs` | State, settings, exclusions and scans via WMI (`root\Microsoft\Windows\Defender`) |
 | `src/DefenderWatch.cs` | Event log parsing; record of changes made by this app (`SelfChanges`) |
 | `src/RevertPlan.cs`, `TimedOff.cs`, `DriveWatch.cs`, `ExclusionScope.cs`, `ScanSchedule.cs` | Pure, testable logic |
