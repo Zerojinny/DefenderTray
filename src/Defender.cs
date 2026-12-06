@@ -229,7 +229,12 @@ namespace DefenderTray
                 ManagementBaseObject inParams = mc.GetMethodParameters("Start");
                 inParams["ScanPath"] = path;
                 inParams["ScanType"] = (byte)3;
-                mc.InvokeMethod("Start", inParams, null);
+                ManagementBaseObject result = mc.InvokeMethod("Start", inParams, null);
+                if (result != null && result["ReturnValue"] != null)
+                {
+                    uint rv = Convert.ToUInt32(result["ReturnValue"]);
+                    if (rv != 0) throw new Exception(string.Format(Tr.T("MSFT_MpScan.Start 실패 (0x{0:X8})", "MSFT_MpScan.Start failed (0x{0:X8})"), rv));
+                }
             }
         }
     }
