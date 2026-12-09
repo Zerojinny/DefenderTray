@@ -243,7 +243,7 @@ namespace DefenderTray
                 case RtpState.Off: tray.Icon = iconOff; statusItem.ForeColor = Color.FromArgb(218, 54, 51); break;
                 default: tray.Icon = iconUnknown; statusItem.ForeColor = SystemColors.GrayText; break;
             }
-            onItem.Enabled = st != RtpState.On;
+            onItem.Enabled = st != RtpState.On && Defender.OtherAv == null;   // 다른 백신이 주 백신이면 켤 수 없음
             offItem.Enabled = st != RtpState.Unknown;   // 꺼져 있어도 '끄는 기간'을 바꿀 수 있게
 
             if (notify)
@@ -265,7 +265,9 @@ namespace DefenderTray
         // 상태 줄과 트레이 툴팁: 꺼짐이면 언제 다시 켜지는지 함께 표시
         void UpdateStatusText()
         {
-            string state = current == RtpState.On ? Tr.T("켜짐", "on") : current == RtpState.Off ? Tr.T("꺼짐", "off") : Tr.T("알 수 없음", "unknown");
+            string other = Defender.OtherAv;
+            string state = current == RtpState.On ? Tr.T("켜짐", "on") : current == RtpState.Off ? Tr.T("꺼짐", "off")
+                         : other != null ? Tr.F("다른 백신 사용 중 ({0})", "another antivirus in use ({0})", other) : Tr.T("알 수 없음", "unknown");
             if (busy) return;
             string extra = "";
             string tip = "";

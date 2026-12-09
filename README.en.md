@@ -54,6 +54,7 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 
 ### Real-time protection on / off
 - The tray icon shows the state: green = on, red = off, gray = unknown.
+  - If another antivirus is primary and Defender is in passive mode or stopped, the icon is gray, the status line says "another antivirus in use (name)", and the turn-on item is disabled.
 - **Turn off real-time protection ▸** lets you choose a duration: 30 min / 1 h / 2 h / 4 h / until turned back on manually.
   - When the time is up, protection turns back on automatically. The schedule is saved, so it also survives a reboot.
   - If protection is already off, choosing a duration only changes the time it turns back on.
@@ -127,6 +128,9 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
   - allow the threat, then restore
   - restore a copy to another folder, keeping the item quarantined
 - Microsoft offers no supported way to permanently delete a single item, so do that from Protection history in Windows Security. The quarantine retention period can be changed in this window.
+- **Auto delete** shows "after <date>". Items are actually deleted by the `Windows Defender Cleanup` task during Windows automatic maintenance (PC idle and plugged in) after that date. If items past their date remain, **Clean up now** runs that task immediately.
+- **Clear items not in quarantine**: removes "Not in quarantine" rows (the file is gone but the detection record remains) from this window. Defender's own records are not deleted.
+- **Protection history retention** (`ScanPurgeItemsAfterDelay`, Windows default 15 days): Windows deletes Protection history (detection records) after this period. There is no supported way to clear it immediately.
 
 ### Change watch, notifications, log
 - **Internal change notifications** (`✓ Changed by this tool`) and **external change notifications** (`⚠ Changed externally`) can be turned on and off separately.
@@ -217,7 +221,7 @@ Defender settings that an organization policy sets win over changes made with th
 | --- | --- |
 | Scheduled scan settings | Policy-locked items are **disabled and show the policy value**. A list at the top shows entries such as "Day: Every day (Group Policy)". After applying, values are read back; anything that did not change is reported and logged as failed. |
 | Real-time protection on/off | If policy pins the opposite state, the app does not try and says the setting is locked by organization policy. |
-| Quarantine retention | Locked when set by policy; the tooltip explains why. The value is read back after applying. |
+| Quarantine / protection history retention | Locked when set by policy; the tooltip explains why. The value is read back after applying. |
 | Exclusions | If the policy "Configure local administrator merge behavior for lists" is disabled, the list window and menu warn that added exclusions will not take effect. The "hide exclusions from local admins" policy is shown as well. |
 
 - Group Policy: `HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\...` (e.g. `Scan\ScheduleDay`). If `LocalSettingOverride*` is enabled, the local setting wins, so the item is not locked.

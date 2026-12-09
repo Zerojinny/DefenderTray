@@ -2,6 +2,15 @@
 
 한국어 내역 다음에 영어(English) 내역이 있습니다. English follows the Korean section.
 
+## 다음 버전 (미출시)
+
+- **다른 백신 감지**: V3 등 다른 백신이 주 백신이라 Defender가 수동 모드이거나 멈춰 있으면 아이콘이 회색이 되고, 상태 줄에 "다른 백신 사용 중 (백신 이름)"을 보여 줍니다. 이때는 켜기 메뉴가 꺼집니다.
+- **격리 항목 창**
+  - **목록에 없는 항목 지우기**: 격리 파일은 이미 없고 탐지 기록만 남은 "격리 목록에 없음" 항목을 이 창에서 지웁니다. Defender 기록 자체는 지우지 않습니다.
+  - **보호 기록 보관 기간** 설정(`ScanPurgeItemsAfterDelay`, Windows 기본 15일)을 추가했습니다. 이 기간이 지나면 Windows가 보호 기록을 지웁니다.
+  - "자동 삭제 예정"을 "날짜 이후"로 표시합니다. 실제 삭제는 그 날짜 뒤 Windows 자동 유지 관리 때 이루어집니다.
+  - **지금 정리**: 삭제 예정일이 지났는데 남은 항목이 있으면 `Windows Defender Cleanup` 작업을 바로 실행합니다.
+
 ## 1.4.0 (2026-12-06)
 
 - **검사 진행 창**: 드라이브·폴더 검사와 "지금 검사"(빠른·전체)를 하면 진행 창이 뜹니다.
@@ -48,6 +57,15 @@
 ---
 
 # English
+
+## Next (unreleased)
+
+- **Another antivirus detected**: when another antivirus is primary and Defender is in passive mode or stopped, the icon turns gray, the status line says "another antivirus in use (name)", and the turn-on item is disabled.
+- **Quarantine window**
+  - **Clear items not in quarantine**: removes "Not in quarantine" rows (the file is gone, only the detection record remains) from this window. Defender's own records are not deleted.
+  - New **Protection history retention** setting (`ScanPurgeItemsAfterDelay`, Windows default 15 days). Windows deletes Protection history after this period.
+  - "Auto delete" now shows "after <date>". Items are actually deleted during Windows automatic maintenance after that date.
+  - **Clean up now**: if items past their deletion date remain, runs the `Windows Defender Cleanup` task immediately.
 
 ## 1.4.0 (2026-12-06)
 

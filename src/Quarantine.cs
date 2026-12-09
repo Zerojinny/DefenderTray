@@ -165,6 +165,13 @@ namespace DefenderTray
             return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Windows Defender\MpCmdRun.exe");
         }
 
+        // 기간이 지난 격리 항목은 이 작업이 Windows 자동 유지 관리(유휴·전원 연결 시) 때 지움. 기다리지 않고 바로 실행
+        public static void RunCleanupTask()
+        {
+            int rc = Startup.RunSchtasks(@"/Run /TN ""\Microsoft\Windows\Windows Defender\Windows Defender Cleanup""");
+            if (rc != 0) throw new Exception(Tr.T("Windows Defender Cleanup 작업을 실행하지 못했습니다 (코드 ", "Could not run the Windows Defender Cleanup task (code ") + rc + ")");
+        }
+
         static int Run(string args, out string output)
         {
             var psi = new ProcessStartInfo(MpCmdRunPath(), args)

@@ -21,22 +21,48 @@ namespace DefenderTray
     {
         const string Ns = @"root\Microsoft\Windows\Defender";
 
+        // 다른 백신이 주 백신이라 Defender가 수동/EDR 모드이거나 멈춘 경우 그 백신 이름 (없으면 실행 모드). null = Defender가 주 백신
+        public static volatile string OtherAv;
+
         public static RtpState GetState()
         {
+            string mode = null;
             try
             {
-                using (var searcher = new ManagementObjectSearcher(Ns,
-                    "SELECT RealTimeProtectionEnabled FROM MSFT_MpComputerStatus"))
+                // SELECT *: AMRunningMode가 없는 옛 Windows에서 속성을 지정하면 쿼리 자체가 실패함
+                using (var searcher = new ManagementObjectSearcher(Ns, "SELECT * FROM MSFT_MpComputerStatus"))
                 {
                     foreach (ManagementObject mo in searcher.Get())
                     {
+                        try { mode = mo["AMRunningMode"] as string; } catch { }
+                        if (mode != null && mode != "Normal") break;   // 수동 모드면 RTP 값이 꺼짐으로 보여도 켤 수 없음
                         object v = mo["RealTimeProtectionEnabled"];
-                        if (v is bool) return (bool)v ? RtpState.On : RtpState.Off;
+                        if (v is bool) { OtherAv = null; return (bool)v ? RtpState.On : RtpState.Off; }
                     }
                 }
             }
             catch { }
+            OtherAv = OtherAvName() ?? mode;
             return RtpState.Unknown;
+        }
+
+        // 보안 센터에 등록된 Defender 외 백신 이름 (Windows Server에는 SecurityCenter2가 없음)
+        static string OtherAvName()
+        {
+            try
+            {
+                using (var searcher = new ManagementObjectSearcher(@"root\SecurityCenter2", "SELECT displayName FROM AntiVirusProduct"))
+                {
+                    foreach (ManagementObject mo in searcher.Get())
+                    {
+                        string name = mo["displayName"] as string;
+                        if (!string.IsNullOrEmpty(name) && !name.StartsWith("Windows Defender", StringComparison.OrdinalIgnoreCase) &&
+                            !name.StartsWith("Microsoft Defender", StringComparison.OrdinalIgnoreCase)) return name;   // Bitdefender 등은 남김
+                    }
+                }
+            }
+            catch { }
+            return null;
         }
 
         public static bool IsTamperProtected()

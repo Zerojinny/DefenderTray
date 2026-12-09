@@ -10,7 +10,7 @@ namespace DefenderTray
     {
         const string TaskName = "DefenderTray";
 
-        static int RunSchtasks(string args)
+        internal static int RunSchtasks(string args)
         {
             var psi = new ProcessStartInfo("schtasks.exe", args)
             {

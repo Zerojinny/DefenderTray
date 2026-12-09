@@ -51,6 +51,7 @@ namespace DefenderTray
             new Map { Pref = "DisableScanningMappedNetworkDrivesForFullScan", GpoKey = "Scan", GpoName = "DisableScanningMappedNetworkDrivesForFullScan", GpoConv = Conv.Bool,
                       MdmName = "AllowFullScanOnMappedNetworkDrives", MdmConv = Conv.InverseBool },
             new Map { Pref = "QuarantinePurgeItemsAfterDelay", GpoKey = "Quarantine", GpoName = "PurgeItemsAfterDelay" },
+            new Map { Pref = "ScanPurgeItemsAfterDelay", GpoKey = "Scan", GpoName = "PurgeItemsAfterDelay" },
             new Map { Pref = "DisableRealtimeMonitoring", GpoKey = "Real-Time Protection", GpoName = "DisableRealtimeMonitoring", GpoConv = Conv.Bool,
                       OverrideName = "LocalSettingOverrideDisableRealtimeMonitoring", MdmName = "AllowRealtimeMonitoring", MdmConv = Conv.InverseBool },
         };
