@@ -2,7 +2,7 @@
 
 한국어 내역 다음에 영어(English) 내역이 있습니다. English follows the Korean section.
 
-## 다음 버전 (미출시)
+## 1.5.0 (2026-12-09)
 
 - **다른 백신 감지**: V3 등 다른 백신이 주 백신이라 Defender가 수동 모드이거나 멈춰 있으면 아이콘이 회색이 되고, 상태 줄에 "다른 백신 사용 중 (백신 이름)"을 보여 줍니다. 이때는 켜기 메뉴가 꺼집니다.
 - **격리 항목 창**
@@ -58,7 +58,7 @@
 
 # English
 
-## Next (unreleased)
+## 1.5.0 (2026-12-09)
 
 - **Another antivirus detected**: when another antivirus is primary and Defender is in passive mode or stopped, the icon turns gray, the status line says "another antivirus in use (name)", and the turn-on item is disabled.
 - **Quarantine window**

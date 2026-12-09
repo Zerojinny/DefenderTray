@@ -2,15 +2,21 @@
 
 **DefenderTray** — Microsoft Defender용 트레이 도구입니다. **Microsoft와 관련 없는 개인 프로젝트입니다.**
 
-## 이번 버전 (1.4.0)
+## 이번 버전 (1.5.0)
 
-- **검사 진행 창**: 드라이브·폴더 검사와 "지금 검사"(빠른·전체)를 하면 진행 창이 뜹니다.
+- **다른 백신 감지**: V3 등 다른 백신이 주 백신이라 Defender가 수동 모드이거나 멈춰 있으면 아이콘이 회색이 되고, 상태 줄에 "다른 백신 사용 중 (백신 이름)"을 보여 줍니다. 이때는 켜기 메뉴가 꺼집니다.
+- **격리 항목 창**
+  - **목록에 없는 항목 지우기**: 격리 파일은 이미 없고 탐지 기록만 남은 "격리 목록에 없음" 항목을 이 창에서 지웁니다. Defender 기록 자체는 지우지 않습니다.
+  - **보호 기록 보관 기간** 설정(`ScanPurgeItemsAfterDelay`, Windows 기본 15일)을 추가했습니다. 이 기간이 지나면 Windows가 보호 기록을 지웁니다.
+  - "자동 삭제 예정"을 "날짜 이후"로 표시합니다. 실제 삭제는 그 날짜 뒤 Windows 자동 유지 관리(PC 유휴·전원 연결) 때 이루어집니다.
+  - **지금 정리**: 삭제 예정일이 지났는데 남은 항목이 있으면 `Windows Defender Cleanup` 작업을 바로 실행합니다.
+- 1.3.1 이상을 쓰고 있으면 앱 자동 업데이트로 이 버전을 받을 수 있습니다.
+- (1.4.0) **검사 진행 창**: 드라이브·폴더 검사와 "지금 검사"(빠른·전체)를 하면 진행 창이 뜹니다.
   - 진행률(Defender 추정값), 검사한 파일 수, 지금 검사 중인 파일, 발견된 위협 수, 경과 시간을 보여 주고 **검사 취소**를 할 수 있습니다.
   - 창을 닫아도 검사는 계속되고, 끝나면 알려 줍니다.
-- **발견된 위협 목록**: 검사 중 발견한 파일을 창 아래 목록에 보여 줍니다. 검사가 끝나면 Defender 기본 동작(격리 등)으로 자동 치료하고 위협 이름과 처리 결과를 채웁니다. 목록에서 **파일 위치 열기**, **격리 항목 열기(복원)**를 할 수 있습니다.
-- 격리 항목 창의 **Windows 보안 보호 기록** 버튼이 보호 기록을 바로 엽니다 (전에는 Windows 보안 홈).
-- 설치판과 포터블판에 변경 내역 `CHANGELOG.md`를 넣었습니다. 설치 마지막 화면에서 **변경 내역 보기**를 고를 수 있습니다.
-- 1.3.1을 쓰고 있으면 앱 자동 업데이트로 이 버전을 받을 수 있습니다.
+- (1.4.0) **발견된 위협 목록**: 검사 중 발견한 파일을 창 아래 목록에 보여 줍니다. 검사가 끝나면 Defender 기본 동작(격리 등)으로 자동 치료하고 위협 이름과 처리 결과를 채웁니다. 목록에서 **파일 위치 열기**, **격리 항목 열기(복원)**를 할 수 있습니다.
+- (1.4.0) 격리 항목 창의 **Windows 보안 보호 기록** 버튼이 보호 기록을 바로 엽니다 (전에는 Windows 보안 홈).
+- (1.4.0) 설치판과 포터블판에 변경 내역 `CHANGELOG.md`를 넣었습니다. 설치 마지막 화면에서 **변경 내역 보기**를 고를 수 있습니다.
 - (1.3.1) **앱 자동 업데이트**를 추가했습니다.
   - 하루 한 번 GitHub Releases에서 새 버전을 확인하고 알립니다. 알림이나 메뉴 맨 위 **⬆ 새 버전 … 설치**를 누르면 내려받아 조용히 설치하고 다시 실행합니다. 포터블판은 내려받기 페이지를 엽니다.
   - 개발자의 개인 키로 서명한 `SHA256SUMS.txt.sig`가 앱에 든 공개 키로 확인되고 설치판 해시가 맞을 때만 설치합니다. GitHub 계정이나 릴리스가 변조되어도 가짜 업데이트는 설치되지 않습니다.
@@ -60,15 +66,21 @@
 
 **DefenderTray** — tray tool for Microsoft Defender. **This is a personal project and is not affiliated with Microsoft.**
 
-## What's new in 1.4.0
+## What's new in 1.5.0
 
-- **Scan progress window**: drive and folder scans and "Scan now" (quick/full) open a progress window.
+- **Another antivirus detected**: when another antivirus is primary and Defender is in passive mode or stopped, the icon turns gray, the status line says "another antivirus in use (name)", and the turn-on item is disabled.
+- **Quarantine window**
+  - **Clear items not in quarantine**: removes "Not in quarantine" rows (the file is gone, only the detection record remains) from this window. Defender's own records are not deleted.
+  - New **Protection history retention** setting (`ScanPurgeItemsAfterDelay`, Windows default 15 days). Windows deletes Protection history after this period.
+  - "Auto delete" now shows "after <date>". Items are actually deleted during Windows automatic maintenance (PC idle and plugged in) after that date.
+  - **Clean up now**: if items past their deletion date remain, runs the `Windows Defender Cleanup` task immediately.
+- If you are on 1.3.1 or later, you can get this version through automatic app updates.
+- (1.4.0) **Scan progress window**: drive and folder scans and "Scan now" (quick/full) open a progress window.
   - It shows progress (Defender's estimate), files scanned, the file being scanned, threats found and elapsed time, and has **Cancel scan**.
   - Closing the window does not stop the scan; you're notified when it finishes.
-- **List of threats found**: files found during the scan are listed at the bottom of the window. After the scan they are remediated automatically with Defender's default action (quarantine, etc.), and the list shows the threat name and result. From the list you can **Open file location** or **Open quarantine (restore)**.
-- The **Windows Security protection history** button in the Quarantine window now opens Protection history directly (it used to open the Windows Security home page).
-- The installer and portable edition now include the changelog `CHANGELOG.md`, and the last setup page offers **View changelog**.
-- If you are on 1.3.1, you can get this version through automatic app updates.
+- (1.4.0) **List of threats found**: files found during the scan are listed at the bottom of the window. After the scan they are remediated automatically with Defender's default action (quarantine, etc.), and the list shows the threat name and result. From the list you can **Open file location** or **Open quarantine (restore)**.
+- (1.4.0) The **Windows Security protection history** button in the Quarantine window now opens Protection history directly (it used to open the Windows Security home page).
+- (1.4.0) The installer and portable edition now include the changelog `CHANGELOG.md`, and the last setup page offers **View changelog**.
 - (1.3.1) **Automatic app updates**.
   - Checks GitHub Releases for a new version once a day and notifies you. Click the notification or **⬆ Install new version …** at the top of the menu to download, install silently and restart the app. The portable edition opens the download page.
   - Installs only when `SHA256SUMS.txt.sig`, signed with the developer's private key, verifies against the public key built into the app and the installer hash matches. A tampered GitHub account or release cannot push a fake update.
