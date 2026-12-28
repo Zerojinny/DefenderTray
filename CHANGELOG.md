@@ -2,6 +2,17 @@
 
 한국어 내역 다음에 영어(English) 내역이 있습니다. English follows the Korean section.
 
+## 1.5.1 (2026-12-28)
+
+- **시간 지정 끄기 다시 켜기 실패 시 재시도**: 예약 시각에 실시간 보호·SmartScreen을 다시 켜지 못하면 예약을 지우지 않고 5분마다 다시 시도합니다. 전에는 한 번 실패하면 예약이 사라져 꺼진 채로 남을 수 있었습니다. 재부팅 뒤에도 예약은 유지됩니다.
+- **다른 백신 판정 정확도**: Defender가 수동 모드·EDR 차단 모드라고 알려 줄 때, 또는 Defender 상태를 읽지 못하는데 켜진 다른 백신이 있을 때만 "다른 백신 사용 중"으로 표시하고 모드도 함께 보여 줍니다. 보안 센터에 이름만 남은 꺼진 백신은 무시합니다.
+- **격리 항목 창**
+  - 실제 격리 목록과 경로를 통째로 비교합니다. 전에는 `test.exe`가 `test.exe.bak`와 섞일 수 있었습니다.
+  - 실제 격리 목록을 읽지 못하면 요약 줄에 주황색으로 알리고, 숨긴 항목 정보를 잃지 않습니다 (전에는 숨김이 풀리고 기록이 지워졌음).
+  - "목록에 없는 항목 지우기"를 **숨기기**로 바꾸고 확인 창 없이 바로 숨깁니다. **숨긴 항목 다시 보기**로 되돌립니다.
+  - **지금 정리**는 30초 뒤 목록을 다시 읽어 지워진 개수와 남은 개수를 요약 줄에 보여 줍니다. 실패도 알림창 대신 요약 줄에 빨간색으로 보여 줍니다.
+  - 자동 삭제·보호 기록 보관 기간 설명을 확인된 내용에 맞게 고쳤습니다.
+
 ## 1.5.0 (2026-12-09)
 
 - **다른 백신 감지**: V3 등 다른 백신이 주 백신이라 Defender가 수동 모드이거나 멈춰 있으면 아이콘이 회색이 되고, 상태 줄에 "다른 백신 사용 중 (백신 이름)"을 보여 줍니다. 이때는 켜기 메뉴가 꺼집니다.
@@ -57,6 +68,17 @@
 ---
 
 # English
+
+## 1.5.1 (2026-12-28)
+
+- **Retry when turning back on fails**: if real-time protection or SmartScreen cannot be turned back on at the scheduled time, the schedule is kept and it retries every 5 minutes. Before, one failure removed the schedule and protection could stay off. The schedule still survives a reboot.
+- **More accurate other-antivirus detection**: "another antivirus in use" is shown only when Defender reports passive or EDR block mode, or when Defender cannot be read and another antivirus that is on is registered; the mode is shown too. Antivirus products that are registered but off are ignored.
+- **Quarantine window**
+  - Paths are compared in full with the actual quarantine list. Before, `test.exe` could be confused with `test.exe.bak`.
+  - If the actual quarantine list cannot be read, the summary line says so in orange and hidden items are kept (before, they were unhidden and forgotten).
+  - "Clear items not in quarantine" is now **Hide**, without a confirmation dialog. **Show hidden items** brings them back.
+  - **Clean up now** re-reads the list after 30 seconds and shows how many items were deleted and how many remain. Failures are shown in red in the summary line instead of a dialog.
+  - Wording for automatic deletion and protection history retention now matches what has been verified.
 
 ## 1.5.0 (2026-12-09)
 

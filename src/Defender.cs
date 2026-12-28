@@ -21,12 +21,13 @@ namespace DefenderTray
     {
         const string Ns = @"root\Microsoft\Windows\Defender";
 
-        // 다른 백신이 주 백신이라 Defender가 수동/EDR 모드이거나 멈춘 경우 그 백신 이름 (없으면 실행 모드). null = Defender가 주 백신
+        // 다른 백신이 주 백신일 때 상태 줄에 보일 설명 (예: "AhnLab V3 · 수동 모드"). null = Defender가 주 백신이거나 알 수 없음
         public static volatile string OtherAv;
 
         public static RtpState GetState()
         {
             string mode = null;
+            bool queried = false;
             try
             {
                 // SELECT *: AMRunningMode가 없는 옛 Windows에서 속성을 지정하면 쿼리 자체가 실패함
@@ -34,6 +35,7 @@ namespace DefenderTray
                 {
                     foreach (ManagementObject mo in searcher.Get())
                     {
+                        queried = true;
                         try { mode = mo["AMRunningMode"] as string; } catch { }
                         if (mode != null && mode != "Normal") break;   // 수동 모드면 RTP 값이 꺼짐으로 보여도 켤 수 없음
                         object v = mo["RealTimeProtectionEnabled"];
@@ -42,22 +44,40 @@ namespace DefenderTray
                 }
             }
             catch { }
-            OtherAv = OtherAvName() ?? mode;
+            OtherAv = DescribeOtherAv(queried ? mode : null, ActiveOtherAvName());
             return RtpState.Unknown;
         }
 
-        // 보안 센터에 등록된 Defender 외 백신 이름 (Windows Server에는 SecurityCenter2가 없음)
-        static string OtherAvName()
+        // mode: Defender가 알려 준 실행 모드 (조회 실패면 null), activeName: 보안 센터에서 켜져 있는 다른 백신 이름.
+        // Defender가 비정상 모드라고 직접 말했거나, 조회는 실패했어도 켜진 다른 백신이 있을 때만 "다른 백신"으로 봄
+        public static string DescribeOtherAv(string mode, string activeName)
+        {
+            if (mode == "Normal") return null;   // Defender가 주 백신이라고 직접 말함 (보안 센터에 다른 이름이 있어도)
+            string modeLabel = null;
+            if (mode != null)
+                modeLabel = mode.IndexOf("Passive", StringComparison.OrdinalIgnoreCase) >= 0 ? Tr.T("수동 모드", "passive mode")
+                          : mode.IndexOf("EDR", StringComparison.OrdinalIgnoreCase) >= 0 ? Tr.T("EDR 차단 모드", "EDR block mode")
+                          : mode;
+            if (modeLabel != null) return activeName != null ? activeName + " · " + modeLabel : modeLabel;
+            return activeName;   // 조회 실패: 켜진 다른 백신이 있을 때만 (없으면 그냥 알 수 없음)
+        }
+
+        // productState 가운데 바이트의 0x10 = 켜짐. 보안 센터에 이름만 남은 꺼진 백신은 무시
+        public static bool AvEnabled(uint productState) { return ((productState >> 8) & 0x10) != 0; }
+
+        // 보안 센터에 등록되어 켜져 있는 Defender 외 백신 이름 (Windows Server에는 SecurityCenter2가 없음)
+        static string ActiveOtherAvName()
         {
             try
             {
-                using (var searcher = new ManagementObjectSearcher(@"root\SecurityCenter2", "SELECT displayName FROM AntiVirusProduct"))
+                using (var searcher = new ManagementObjectSearcher(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct"))
                 {
                     foreach (ManagementObject mo in searcher.Get())
                     {
                         string name = mo["displayName"] as string;
-                        if (!string.IsNullOrEmpty(name) && !name.StartsWith("Windows Defender", StringComparison.OrdinalIgnoreCase) &&
-                            !name.StartsWith("Microsoft Defender", StringComparison.OrdinalIgnoreCase)) return name;   // Bitdefender 등은 남김
+                        if (string.IsNullOrEmpty(name) || name.StartsWith("Windows Defender", StringComparison.OrdinalIgnoreCase) ||
+                            name.StartsWith("Microsoft Defender", StringComparison.OrdinalIgnoreCase)) continue;   // Bitdefender 등은 남김
+                        if (mo["productState"] != null && AvEnabled(Convert.ToUInt32(mo["productState"]))) return name;
                     }
                 }
             }

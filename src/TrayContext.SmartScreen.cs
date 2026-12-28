@@ -143,12 +143,17 @@ namespace DefenderTray
             NotifyDone(lines);
         }
 
+        DateTime? ssLastTry;   // 예약 다시 켜기의 마지막 시도 시각 (실패 시 재시도 간격용)
+
         // parts == null 이면 '끌 항목' 전체를 다시 켬
         void SsTurnOn(List<SsPart> parts, string note = null)
         {
             List<SsPart> changed;
             var lines = SsApply(parts ?? SmartScreen.Targets, true, note, out changed);
-            SsTimedOff.Clear();
+            // 예약에서는 실제로 켜진 항목만 뺌. 켜지 못한 항목은 남겨 두고 재시도 간격 뒤 다시 시도
+            var left = new List<SsPart>();
+            foreach (SsPart p in SsTimedOff.Parts) if (!SmartScreen.Get(p).On) left.Add(p);
+            if (left.Count == 0) SsTimedOff.Clear(); else SsTimedOff.Parts = left;
             NotifyDone(lines);
         }
 
@@ -186,16 +191,18 @@ namespace DefenderTray
             }
 
             // 시간 지정 끄기: 예약 시각이 지나면, 그 사이 다른 곳에서 켜지지 않은 항목만 다시 켬
-            if (TimedOff.IsDue(SsTimedOff.UntilUtc, DateTime.UtcNow))
+            DateTime? until = SsTimedOff.UntilUtc;
+            if (!until.HasValue) ssLastTry = null;
+            else if (TimedOff.ShouldTry(until, ssLastTry, DateTime.UtcNow))
             {
                 var parts = new List<SsPart>();
                 foreach (SsPart p in SsTimedOff.Parts) if (!ss[p].On) parts.Add(p);
-                SsTimedOff.Clear();
-                if (parts.Count > 0)
-                {
-                    ActivityLog.Write(ActivityLog.Info, Tr.T("예약한 시간이 되어 SmartScreen을 다시 켭니다", "The scheduled time has come; turning SmartScreen back on"));
-                    SsTurnOn(parts, Tr.T("예약한 시간이 되어 다시 켬", "turned back on at the scheduled time"));
-                }
+                if (parts.Count == 0) { SsTimedOff.Clear(); ssLastTry = null; return; }   // 그 사이 다른 곳에서 모두 켜짐
+                ActivityLog.Write(ActivityLog.Info, ssLastTry.HasValue
+                    ? Tr.T("예약한 시간이 지나 SmartScreen을 다시 켜는 중 (재시도)", "Past the scheduled time; trying again to turn SmartScreen back on")
+                    : Tr.T("예약한 시간이 되어 SmartScreen을 다시 켭니다", "The scheduled time has come; turning SmartScreen back on"));
+                ssLastTry = DateTime.UtcNow;
+                SsTurnOn(parts, Tr.T("예약한 시간이 되어 다시 켬", "turned back on at the scheduled time"));
             }
         }
 

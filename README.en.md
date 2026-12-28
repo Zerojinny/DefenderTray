@@ -54,9 +54,10 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
 
 ### Real-time protection on / off
 - The tray icon shows the state: green = on, red = off, gray = unknown.
-  - If another antivirus is primary and Defender is in passive mode or stopped, the icon is gray, the status line says "another antivirus in use (name)", and the turn-on item is disabled.
+  - If Defender reports passive or EDR block mode, or Defender cannot be read while Security Center lists another antivirus (V3, etc.) that is on, the icon is gray, the status line says "another antivirus in use (name · mode)", and the turn-on item is disabled. Antivirus products that are registered but off are ignored.
 - **Turn off real-time protection ▸** lets you choose a duration: 30 min / 1 h / 2 h / 4 h / until turned back on manually.
   - When the time is up, protection turns back on automatically. The schedule is saved, so it also survives a reboot.
+  - If turning it back on fails, the schedule is kept and it retries every 5 minutes (SmartScreen too).
   - If protection is already off, choosing a duration only changes the time it turns back on.
   - The status line at the top of the menu and the icon tooltip show when protection turns back on and how much time is left.
 - **Double-click** the icon to toggle, after a confirmation. Turning off uses the last chosen duration.
@@ -128,9 +129,11 @@ Get it from [Releases](https://github.com/Zerojinny/DefenderTray/releases).
   - allow the threat, then restore
   - restore a copy to another folder, keeping the item quarantined
 - Microsoft offers no supported way to permanently delete a single item, so do that from Protection history in Windows Security. The quarantine retention period can be changed in this window.
-- **Auto delete** shows "after <date>". Items are actually deleted by the `Windows Defender Cleanup` task during Windows automatic maintenance (PC idle and plugged in) after that date. If items past their date remain, **Clean up now** runs that task immediately.
-- **Clear items not in quarantine**: removes "Not in quarantine" rows (the file is gone but the detection record remains) from this window. Defender's own records are not deleted.
-- **Protection history retention** (`ScanPurgeItemsAfterDelay`, Windows default 15 days): Windows deletes Protection history (detection records) after this period. There is no supported way to clear it immediately.
+- **Auto delete** shows "after <date>". After that date Defender's cleanup task deletes the item; that task usually runs during Windows automatic maintenance (PC idle and plugged in), so it can be later.
+- **Clean up now**: if items past their date remain, requests the `Windows Defender Cleanup` task, re-reads the list after 30 seconds and shows how many were deleted and how many remain in the summary line. Microsoft does not document that this task deletes quarantined items, so check the remaining count.
+- **Hide items not in quarantine**: hides "Not in quarantine" rows (the file is gone but the detection record remains) in this window. Defender's records and Protection history in Windows Security are unchanged. **Show hidden items** brings them back.
+- If the actual quarantine list (`MpCmdRun`) cannot be read, the summary line says so in orange and hidden items and deletion status are left as they are.
+- **Protection history retention** (`ScanPurgeItemsAfterDelay`, Windows default 15 days): how long Defender keeps items in its scan history folder. When this shows up in Protection history in Windows Security is up to Windows and has not been verified. There is no supported way to clear Protection history immediately.
 
 ### Change watch, notifications, log
 - **Internal change notifications** (`✓ Changed by this tool`) and **external change notifications** (`⚠ Changed externally`) can be turned on and off separately.

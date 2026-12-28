@@ -440,6 +440,8 @@ namespace DefenderTray
             else Toggle(false, minutes, null);
         }
 
+        DateTime? rtpLastTry;   // 예약 다시 켜기의 마지막 시도 시각 (실패 시 재시도 간격용)
+
         // 예약 시각이 지났으면 다시 켬. 그 사이 다른 곳에서 켜졌으면 예약만 지움
         void CheckTimedOff(RtpState st)
         {
@@ -452,11 +454,14 @@ namespace DefenderTray
                 return;
             }
             DateTime? until = TimedOff.GetUntilUtc();
-            if (!until.HasValue) return;
-            if (st != RtpState.Off || !TimedOff.IsDue(until, DateTime.UtcNow)) return;
+            if (!until.HasValue) { rtpLastTry = null; return; }
+            if (st != RtpState.Off || !TimedOff.ShouldTry(until, rtpLastTry, DateTime.UtcNow)) return;
 
-            TimedOff.SetUntilUtc(null);
-            ActivityLog.Write(ActivityLog.Info, Tr.T("예약한 시간이 되어 실시간 보호를 다시 켭니다", "The scheduled time has come; turning real-time protection back on"));
+            // 예약은 켜기에 성공한 뒤 Toggle이 지움. 실패하면 남겨 두고 재시도 간격 뒤 다시 시도 (재부팅 뒤에도 유지)
+            ActivityLog.Write(ActivityLog.Info, rtpLastTry.HasValue
+                ? Tr.T("예약한 시간이 지나 실시간 보호를 다시 켜는 중 (재시도)", "Past the scheduled time; trying again to turn real-time protection back on")
+                : Tr.T("예약한 시간이 되어 실시간 보호를 다시 켭니다", "The scheduled time has come; turning real-time protection back on"));
+            rtpLastTry = DateTime.UtcNow;
             Toggle(true, 0, Tr.T("예약한 시간이 되어 다시 켰습니다", "Turned back on at the scheduled time"));
         }
 

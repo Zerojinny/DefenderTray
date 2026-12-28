@@ -107,14 +107,32 @@ namespace DefenderTray
             return null;
         }
 
-        // 실제 격리 목록과 대조. 실패하면 InList = null 로 둠
-        public static void MarkInList(List<QuarantineItem> items)
+        // 실제 격리 목록과 대조. 실패하면 InList = null 로 두고 false 반환
+        public static bool MarkInList(List<QuarantineItem> items)
         {
             string output;
-            int rc = Run("-Restore -ListAll", out output);
-            if (rc != 0) return;
-            foreach (var it in items)
-                it.InList = output.IndexOf(it.Path, StringComparison.OrdinalIgnoreCase) >= 0;
+            int rc;
+            try { rc = Run("-Restore -ListAll", out output); } catch { return false; }
+            if (rc != 0) return false;
+            foreach (var it in items) it.InList = ListContains(output, it.Path);
+            return true;
+        }
+
+        // MpCmdRun 목록에 경로가 통째로 있는지: "      file:C:\a\test.exe quarantined at ..."
+        // 앞은 ':'·공백·줄 처음, 뒤는 공백·줄 끝이어야 함 (test.exe가 test.exe.bak·x\test.exe에 걸리지 않게).
+        // 'quarantined at' 문구는 언어마다 다를 수 있어 경계만 봄
+        public static bool ListContains(string output, string path)
+        {
+            if (string.IsNullOrEmpty(output) || string.IsNullOrEmpty(path)) return false;
+            for (int i = output.IndexOf(path, StringComparison.OrdinalIgnoreCase); i >= 0;
+                 i = output.IndexOf(path, i + 1, StringComparison.OrdinalIgnoreCase))
+            {
+                int end = i + path.Length;
+                bool startOk = i == 0 || output[i - 1] == ':' || char.IsWhiteSpace(output[i - 1]);
+                bool endOk = end == output.Length || char.IsWhiteSpace(output[end]);
+                if (startOk && endOk) return true;
+            }
+            return false;
         }
 
         public static void Restore(QuarantineItem it, string toFolder)

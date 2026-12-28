@@ -61,6 +61,15 @@ namespace DefenderTray
             return untilUtc.HasValue && nowUtc >= untilUtc.Value;
         }
 
+        // 다시 켜기에 실패하면 예약을 남겨 두고 이 간격마다 다시 시도 (상태 확인은 3초마다라 간격이 없으면 계속 시도함)
+        public const int RetryMinutes = 5;
+
+        // 예약 시각이 지났고, 마지막 시도(lastTryUtc, 없으면 null)에서 재시도 간격이 지났으면 시도
+        public static bool ShouldTry(DateTime? untilUtc, DateTime? lastTryUtc, DateTime nowUtc)
+        {
+            return IsDue(untilUtc, nowUtc) && (!lastTryUtc.HasValue || nowUtc - lastTryUtc.Value >= TimeSpan.FromMinutes(RetryMinutes));
+        }
+
         public static string DurationLabel(int minutes)
         {
             if (minutes <= 0) return Tr.T("직접 켤 때까지", "Until turned on");

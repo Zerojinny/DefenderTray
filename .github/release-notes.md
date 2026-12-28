@@ -2,15 +2,25 @@
 
 **DefenderTray** — Microsoft Defender용 트레이 도구입니다. **Microsoft와 관련 없는 개인 프로젝트입니다.**
 
-## 이번 버전 (1.5.0)
+## 이번 버전 (1.5.1)
 
-- **다른 백신 감지**: V3 등 다른 백신이 주 백신이라 Defender가 수동 모드이거나 멈춰 있으면 아이콘이 회색이 되고, 상태 줄에 "다른 백신 사용 중 (백신 이름)"을 보여 줍니다. 이때는 켜기 메뉴가 꺼집니다.
+안정화 릴리스입니다.
+
+- **시간 지정 끄기 다시 켜기 실패 시 재시도**: 예약 시각에 실시간 보호·SmartScreen을 다시 켜지 못하면 예약을 지우지 않고 5분마다 다시 시도합니다. 전에는 한 번 실패하면 예약이 사라져 꺼진 채로 남을 수 있었습니다. 재부팅 뒤에도 예약은 유지됩니다.
+- **다른 백신 판정 정확도**: Defender가 수동 모드·EDR 차단 모드라고 알려 줄 때, 또는 Defender 상태를 읽지 못하는데 켜진 다른 백신이 있을 때만 "다른 백신 사용 중"으로 표시하고 모드도 함께 보여 줍니다. 보안 센터에 이름만 남은 꺼진 백신은 무시합니다.
 - **격리 항목 창**
+  - 실제 격리 목록과 경로를 통째로 비교합니다. 전에는 `test.exe`가 `test.exe.bak`와 섞일 수 있었습니다.
+  - 실제 격리 목록을 읽지 못하면 요약 줄에 주황색으로 알리고, 숨긴 항목 정보를 잃지 않습니다 (전에는 숨김이 풀리고 기록이 지워졌음).
+  - "목록에 없는 항목 지우기"를 **숨기기**로 바꾸고 확인 창 없이 바로 숨깁니다. **숨긴 항목 다시 보기**로 되돌립니다.
+  - **지금 정리**는 30초 뒤 목록을 다시 읽어 지워진 개수와 남은 개수를 요약 줄에 보여 줍니다. 실패도 알림창 대신 요약 줄에 빨간색으로 보여 줍니다.
+  - 자동 삭제·보호 기록 보관 기간 설명을 확인된 내용에 맞게 고쳤습니다.
+- 1.3.1 이상을 쓰고 있으면 앱 자동 업데이트로 이 버전을 받을 수 있습니다.
+- (1.5.0) **다른 백신 감지**: V3 등 다른 백신이 주 백신이라 Defender가 수동 모드이거나 멈춰 있으면 아이콘이 회색이 되고, 상태 줄에 "다른 백신 사용 중 (백신 이름)"을 보여 줍니다. 이때는 켜기 메뉴가 꺼집니다.
+- (1.5.0) **격리 항목 창**
   - **목록에 없는 항목 지우기**: 격리 파일은 이미 없고 탐지 기록만 남은 "격리 목록에 없음" 항목을 이 창에서 지웁니다. Defender 기록 자체는 지우지 않습니다.
   - **보호 기록 보관 기간** 설정(`ScanPurgeItemsAfterDelay`, Windows 기본 15일)을 추가했습니다. 이 기간이 지나면 Windows가 보호 기록을 지웁니다.
   - "자동 삭제 예정"을 "날짜 이후"로 표시합니다. 실제 삭제는 그 날짜 뒤 Windows 자동 유지 관리(PC 유휴·전원 연결) 때 이루어집니다.
   - **지금 정리**: 삭제 예정일이 지났는데 남은 항목이 있으면 `Windows Defender Cleanup` 작업을 바로 실행합니다.
-- 1.3.1 이상을 쓰고 있으면 앱 자동 업데이트로 이 버전을 받을 수 있습니다.
 - (1.4.0) **검사 진행 창**: 드라이브·폴더 검사와 "지금 검사"(빠른·전체)를 하면 진행 창이 뜹니다.
   - 진행률(Defender 추정값), 검사한 파일 수, 지금 검사 중인 파일, 발견된 위협 수, 경과 시간을 보여 주고 **검사 취소**를 할 수 있습니다.
   - 창을 닫아도 검사는 계속되고, 끝나면 알려 줍니다.
@@ -66,15 +76,25 @@
 
 **DefenderTray** — tray tool for Microsoft Defender. **This is a personal project and is not affiliated with Microsoft.**
 
-## What's new in 1.5.0
+## What's new in 1.5.1
 
-- **Another antivirus detected**: when another antivirus is primary and Defender is in passive mode or stopped, the icon turns gray, the status line says "another antivirus in use (name)", and the turn-on item is disabled.
+This is a stability release.
+
+- **Retry when turning back on fails**: if real-time protection or SmartScreen cannot be turned back on at the scheduled time, the schedule is kept and it retries every 5 minutes. Before, one failure removed the schedule and protection could stay off. The schedule still survives a reboot.
+- **More accurate other-antivirus detection**: "another antivirus in use" is shown only when Defender reports passive or EDR block mode, or when Defender cannot be read and another antivirus that is on is registered; the mode is shown too. Antivirus products that are registered but off are ignored.
 - **Quarantine window**
+  - Paths are compared in full with the actual quarantine list. Before, `test.exe` could be confused with `test.exe.bak`.
+  - If the actual quarantine list cannot be read, the summary line says so in orange and hidden items are kept (before, they were unhidden and forgotten).
+  - "Clear items not in quarantine" is now **Hide**, without a confirmation dialog. **Show hidden items** brings them back.
+  - **Clean up now** re-reads the list after 30 seconds and shows how many items were deleted and how many remain. Failures are shown in red in the summary line instead of a dialog.
+  - Wording for automatic deletion and protection history retention now matches what has been verified.
+- If you are on 1.3.1 or later, you can get this version through automatic app updates.
+- (1.5.0) **Another antivirus detected**: when another antivirus is primary and Defender is in passive mode or stopped, the icon turns gray, the status line says "another antivirus in use (name)", and the turn-on item is disabled.
+- (1.5.0) **Quarantine window**
   - **Clear items not in quarantine**: removes "Not in quarantine" rows (the file is gone, only the detection record remains) from this window. Defender's own records are not deleted.
   - New **Protection history retention** setting (`ScanPurgeItemsAfterDelay`, Windows default 15 days). Windows deletes Protection history after this period.
   - "Auto delete" now shows "after <date>". Items are actually deleted during Windows automatic maintenance (PC idle and plugged in) after that date.
   - **Clean up now**: if items past their deletion date remain, runs the `Windows Defender Cleanup` task immediately.
-- If you are on 1.3.1 or later, you can get this version through automatic app updates.
 - (1.4.0) **Scan progress window**: drive and folder scans and "Scan now" (quick/full) open a progress window.
   - It shows progress (Defender's estimate), files scanned, the file being scanned, threats found and elapsed time, and has **Cancel scan**.
   - Closing the window does not stop the scan; you're notified when it finishes.

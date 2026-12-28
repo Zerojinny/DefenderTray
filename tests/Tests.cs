@@ -37,10 +37,51 @@ namespace DefenderTray.Tests
             AsrTests();
             ProcessGuardTests();
             UpdaterTests();
+            StabilityTests();
             MpScanTests();
             Console.WriteLine();
             Console.WriteLine(failed == 0 ? "ALL PASSED (" + passed + ")" : failed + " FAILED, " + passed + " passed");
             return failed == 0 ? 0 : 1;
+        }
+
+        // ----- 1.5.1 안정화: 예약 다시 켜기 재시도, 다른 백신 판정, 격리 목록 대조 -----
+        static void StabilityTests()
+        {
+            var now = new DateTime(2026, 12, 28, 9, 0, 0, DateTimeKind.Utc);
+            DateTime due = now.AddMinutes(-1);
+            True(TimedOff.ShouldTry(due, null, now), "retry: first try when due");
+            True(!TimedOff.ShouldTry(now.AddMinutes(1), null, now), "retry: not before due");
+            True(!TimedOff.ShouldTry(null, null, now), "retry: no schedule");
+            True(!TimedOff.ShouldTry(due, now.AddMinutes(-1), now), "retry: failed 1 min ago -> wait");
+            True(TimedOff.ShouldTry(due, now.AddMinutes(-TimedOff.RetryMinutes), now), "retry: interval passed -> try again");
+
+            Eq(null, Defender.DescribeOtherAv("Normal", null), "otherav: normal");
+            Eq(null, Defender.DescribeOtherAv("Normal", "AhnLab V3"), "otherav: normal wins over registered AV");
+            Eq(null, Defender.DescribeOtherAv(null, null), "otherav: query failed, no active AV -> unknown");
+            Eq("AhnLab V3", Defender.DescribeOtherAv(null, "AhnLab V3"), "otherav: query failed, active AV");
+            Eq("AhnLab V3 · 수동 모드", Defender.DescribeOtherAv("Passive Mode", "AhnLab V3"), "otherav: passive + name");
+            Eq("수동 모드", Defender.DescribeOtherAv("SxS Passive Mode", null), "otherav: sxs passive");
+            Eq("EDR 차단 모드", Defender.DescribeOtherAv("EDR Block Mode", null), "otherav: edr");
+            True(Defender.AvEnabled(0x061100), "av state on (0x061100)");
+            True(Defender.AvEnabled(0x041000), "av state on (0x041000)");
+            True(!Defender.AvEnabled(0x060100), "av state off (0x060100)");
+            True(!Defender.AvEnabled(0x040000), "av state off (0x040000)");
+
+            string list = "The following items are quarantined:\r\n\r\nThreatName = Virus:DOS/EICAR_Test_File\r\n" +
+                          "      file:C:\\t\\test.exe.bak quarantined at 2026-12-05 3:18:27 (UTC)\r\n" +
+                          "      file:D:\\a b\\x.exe quarantined at 2026-12-05 3:18:27 (UTC)\r\n" +
+                          "      file:E:\\last.exe";
+            True(!Quarantine.ListContains(list, @"C:\t\test.exe"), "quarantine list: test.exe not matched by test.exe.bak");
+            True(Quarantine.ListContains(list, @"C:\t\test.exe.bak"), "quarantine list: exact path");
+            True(Quarantine.ListContains(list, @"d:\A B\X.EXE"), "quarantine list: case and spaces");
+            True(!Quarantine.ListContains(list, @"a b\x.exe"), "quarantine list: partial path not matched");
+            True(Quarantine.ListContains(list, @"E:\last.exe"), "quarantine list: path at end of output");
+            True(!Quarantine.ListContains(null, @"C:\x"), "quarantine list: no output");
+
+            True(QuarantineForm.StaysHidden(false, true), "hidden: still not in list");
+            True(QuarantineForm.StaysHidden(null, true), "hidden: list check failed -> keep hidden");
+            True(!QuarantineForm.StaysHidden(true, true), "hidden: back in quarantine -> show");
+            True(!QuarantineForm.StaysHidden(false, false), "hidden: never hidden");
         }
 
         // ----- 앱 자동 업데이트 -----
